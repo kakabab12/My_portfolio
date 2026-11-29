@@ -261,6 +261,28 @@ python teleop.py --send 172.xx.xx.xx
 | `--wrist-cam`, `--front-cam` | 없음 | 기록할 연구실 쪽 카메라 번호 |
 | `--min-z` | 0.006 | 집게 끝을 책상 위 이 높이(m) 아래로 내리지 않음. 11/16 실물 첫 시험의 0.10 은 손 높이가 책상 아래로 나와 목표가 내내 이 바닥에 붙었음 → `--lift` 로 |
 
+## 실물 팔 없이: 시뮬 팔 (11/30)
+
+실물 PiPER 를 석사형이 쓰는 동안은 연구실 PC 쪽을 MuJoCo 시뮬 팔로 켠다. 가상 팔(preview)과 달리 중력·부딪힘·집게가 있어 정육면체를 실제로 집어 옮길 수 있고, 손목·앞 카메라 그림도 기록된다. 안전장치·키·기록 형식은 실물과 같다. 바탕화면 아이콘 **PiPER 시뮬 조종** (`start_piper_sim.sh`) 이 두 창을 함께 켠다.
+
+```bash
+~/smolVLA/.venv/bin/python robot_server.py --robot sim --sim-viewer
+```
+```bash
+.venv/bin/python teleop.py --cam 0 --cam2 2 --send 127.0.0.1
+```
+
+![시뮬 조종 4K](img/시뮬_조종_4k.gif)
+
+| robot_server.py 시뮬 옵션 | 뜻 |
+|---|---|
+| `--robot sim` | MuJoCo 시뮬 팔 (`sim_arm.py`, 장면은 `point_policy/sim_scene.py`). `~/smolVLA/.venv` 로 돌린다 |
+| `--sim-viewer` | MuJoCo 창. 창에서 N = 정육면체·판 새 자리 (들고 있지 않을 때만) |
+| `--sim-new-layout` | R 로 기록을 시작할 때마다 새 자리 |
+| `--sim-layout cx cy px py` | 정육면체·판 자리를 정해서 (로봇 좌표 m) |
+
+사람 손 없이 시험: `fake_laptop.py --script cube --episodes 3` (각본 손), `--replay data/…/ep_000.npz` (녹화한 손 다시). 11/30 시험 (모두 시뮬): 각본 손 2번 모두 정육면체를 판 위에 놓음, 11/16 실제 손 녹화 80초 재생에서 팔이 책상에 닿을 뻔한 박자 0. 실물 마찰·그리퍼 힘·CAN 지연은 시뮬로 확인되지 않는다.
+
 ## 실물 팔 (한 컴퓨터에 카메라와 팔이 다 있을 때)
 
 ```bash
@@ -327,6 +349,9 @@ sudo ip link set can0 up type can bitrate 1000000
 | `geometry.py` | 종이 모서리 → 카메라 자세, 손 펴서 올려놓기 → 손 크기, 손 21점 → 책상 좌표의 집기점·집게 방향·손가락 사이 |
 | `hand.py` | MediaPipe 손 찾기, 1€ 필터, 가운데 값(Median3)·멈춤 구역(StillZone) (11/20) |
 | `start_piper.sh`, `img/piper_icon.png` | 바탕화면 아이콘이 부르는 스크립트: 서버 창 + 카메라 창 (11/20) |
+| `start_piper_sim.sh` | 바탕화면 아이콘 'PiPER 시뮬 조종': 시뮬 서버 창 + 카메라 창 (11/30) |
+| `sim_arm.py` | 시뮬 PiPER 팔 (MuJoCo): 실물 팔과 같은 함수, 실시간 물리 스레드, 손목·앞 카메라, 창 (11/30) |
+| `fake_laptop.py` | 가짜 노트북: 각본 손(정육면체 옮기기)이나 녹화한 손을 teleop 과 같은 패킷으로 보냄 (11/30) |
 | `real_home_test.py` | 실물 B 시험: 가짜 손으로 옮긴 뒤 처음 자세로 (11/20) |
 | `home.py`, `save_home.py`, `home_pose.json` | 처음 자세: 저장(CAN 듣기만), 불러오기, 가는 길 책상 확인, 최소 저크로 가기 (11/20) |
 | `mapping.py` | 사람 집기점 → 로봇 집게 끝 목표, 속도·범위 제한 |

@@ -38,9 +38,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def parse():
     ap = argparse.ArgumentParser(description="노트북 손 측정 → PiPER")
     ap.add_argument("--port", type=int, default=PORT)
-    ap.add_argument("--robot", choices=["preview", "agxbus", "sdk"], default="preview")
+    ap.add_argument("--robot", choices=["preview", "agxbus", "sdk", "sim"], default="preview",
+                    help="11/30 sim = MuJoCo 시뮬 PiPER (중력·집게·정육면체·손목/앞 카메라, ~/smolVLA/.venv 로 실행, sim_arm.py)")
     ap.add_argument("--can", default="can0")
     ap.add_argument("--speed", type=int, default=30, help="실물 팔 속도 %%")
+    # 11/30 실물 팔을 석사형이 가져가서 시뮬로 확인 (--robot sim 일 때만)
+    ap.add_argument("--sim-viewer", action="store_true", help="MuJoCo 창으로 시뮬 팔 보기 (창에서 N = 정육면체·판 새 자리)")
+    ap.add_argument("--sim-task", default=None, help="시뮬 장면 설정 (기본 point_policy/task_cube.json)")
+    ap.add_argument("--sim-seed", type=int, default=0, help="정육면체·판 자리 난수")
+    ap.add_argument("--sim-layout", type=float, nargs=4, default=None, metavar=("큐브x", "큐브y", "판x", "판y"),
+                    help="정육면체·판 자리를 정해서 (로봇 좌표 m)")
+    ap.add_argument("--sim-new-layout", action="store_true", help="기록(R)을 시작할 때마다 정육면체·판 새 자리")
+    ap.add_argument("--sim-cam-hz", type=float, default=15.0, help="시뮬 손목·앞 카메라 그리는 박자")
     # 11/20 사용자 "손 + 가운데, 집게도 + 가운데 뒀는데 SPACE 누르면 앞으로 가": 처음 자세 집게 끝은 밑동 앞 14.8 cm 인데
     # 종이 + 를 앞 30 cm 로 잡아 15 cm 앞으로 갔다. 이제 처음 자세(home_pose.json)가 있으면 + = 처음 자세 집게 끝 (앞·옆·높이).
     # --x0/--y0 를 주면 예전처럼 그 자리 (높이는 책상 + 1.2 cm)
@@ -106,7 +115,19 @@ def main():
     a = parse()
     VER = code_version()
     kin = PiperKin()
-    arm = make_arm(a.robot, a.can, a.speed)
+    sim_arm = None
+    if a.robot == "sim":                                # 11/30: 처음 자세(B 자세)에서 시작하는 시뮬 팔
+        from sim_arm import SimArm
+        hq = load_home()
+        if hq is not None:
+            hq = safe_target(kin, np.clip(hq, kin.lo, kin.hi), a.home_clear)[0]
+        lay = None if a.sim_layout is None else (a.sim_layout[:2], a.sim_layout[2:])
+        arm = sim_arm = SimArm(q0=hq, task=a.sim_task, viewer=a.sim_viewer, cam_hz=a.sim_cam_hz, seed=a.sim_seed,
+                               layout=lay)
+        print("[시뮬] MuJoCo PiPER (실물 아님). 정육면체 (%.2f, %.2f), 판 (%.2f, %.2f)%s"
+              % (*sim_arm.layout[0], *sim_arm.layout[1], ", 창: N = 새 자리" if a.sim_viewer else ""))
+    else:
+        arm = make_arm(a.robot, a.can, a.speed)
     if a.mode == "mit":
         if a.robot == "sdk":
             raise SystemExit("--mode mit 은 --robot agxbus 나 preview 만 (piper_sdk 쪽은 아직 안 만듦)")
@@ -179,13 +200,18 @@ def main():
     cams = {k: CamGrabber(i) for k, i in (("wrist", a.wrist_cam), ("front", a.front_cam)) if i is not None}
     if a.fake_cams:                                     # 11/26 시험용
         cams = {"wrist": FakeCam("wrist"), "front": FakeCam("top")}
+    elif sim_arm is not None and not cams:              # 11/30 시뮬 팔이면 시뮬 손목·앞 카메라를 기록
+        cams = sim_arm.cameras()
     cam_cache = {}                                      # 11/26 카메라 장 번호가 같으면 JPEG 를 다시 만들지 않고 같은 bytes 를 씀 (메모리·파일)
     q_prev_rec, t_prev_rec = None, None                 # 11/26 관절 속도를 못 읽는 팔은 차분으로
     for k, c in cams.items():
         if not c.ok:
             print(f"[카메라] {k} 카메라를 못 엶 — 사진 없이 기록")
     rec = Recorder(a.out, {"args": vars(a), "robot_start": mapper.robot_start.tolist(), "source": "laptop --send",
-                           "note": "사람 책상 좌표: 원점 A4 가운데, x 앞(노트북 쪽), y 사람 왼쪽, z 위. 로봇 좌표: 밑동 (0,0,0.90)"})
+                           "note": "사람 책상 좌표: 원점 A4 가운데, x 앞(노트북 쪽), y 사람 왼쪽, z 위. 로봇 좌표: 밑동 (0,0,0.90)",
+                           **({"sim": {"task": sim_arm.task.get("_path"), "layout": sim_arm.layout,
+                                       "note": "MuJoCo 시뮬 팔 (실물 아님). sim_cube = 정육면체 위치(3)+사원수(4)"}}
+                              if sim_arm is not None else {})})
     ips = ", ".join(my_ips()) or "?"
     print(f"[대기] 노트북에서:  python teleop.py --send <이 PC 주소>:{a.port}    이 PC 주소: {ips}")
     win = None if a.headless else "robot_server"
@@ -304,6 +330,11 @@ def main():
                 # 기록: 노트북 R 이 켜면 시작, 끄면 저장
                 rq = bool(m.get("rec", 0)) and not m.get("bye")
                 if rq and not rec_req_prev and not rec.on:
+                    if sim_arm is not None and a.sim_new_layout:
+                        sim_arm.new_layout()
+                        time.sleep(0.05)
+                    if sim_arm is not None:
+                        rec.extra["sim_layout"] = sim_arm.layout
                     rec.start()
                     say(f"recording ep_{len(rec.saved):03d}")
                 elif not rq and rec_req_prev and rec.on:
@@ -375,12 +406,15 @@ def main():
                         lm2d_b=(np.array(last["l2b"], float).reshape(21, 2) if last and last.get("l2b") else np.full((21, 2), np.nan)),
                         tri3d=(np.array(last["t3"], float).reshape(21, 3) if last and last.get("t3") else np.full((21, 3), np.nan)),
                         qvel=np.asarray(qd, np.float64), grip_force=float(g_force),   # 11/26 tinybc obs/qvel
+                        **(sim_arm.scene_row() if sim_arm is not None else {}),      # 11/30 시뮬 정육면체·판
                         **{f"{k}_jpg": v for k, v in imgs.items()})
 
             srv.reply(q=[round(float(v), 5) for v in q_now], w=(round(float(w_now), 4) if np.isfinite(w_now) else None),
                       tgt=[round(float(v), 4) for v in mapper.cur], follow=int(follow), rec=int(rec.on),
                       real=int(arm.is_real), x0=a.x0, y0=a.y0, stop=stop_n, msg=msg, msg_n=msg_n,
-                      paused=int(paused), eps=len(rec.saved), ver=VER, homing=int(homing is not None))
+                      paused=int(paused), eps=len(rec.saved), ver=VER, homing=int(homing is not None),
+                      **({"sim": [round(float(v), 4) for v in (*sim_arm.layout[0], *sim_arm.layout[1])]}
+                         if sim_arm is not None else {}))
 
             if win:
                 link = (f"laptop {seen_peer[0]}" if seen_peer else f"waiting :{a.port}")
@@ -433,6 +467,12 @@ def main():
         if win:
             cv2.destroyAllWindows()
         print(f"[끝] 기록 {len(rec.saved)}개" + (f" → {rec.dir}" if rec.saved else ""))
+        if sim_arm is not None:
+            # 11/30: MuJoCo 창·그림 문맥이 파이썬 종료 정리와 부딪혀 코어 덤프가 났다 (기록은 위에서 이미 저장됨) → 바로 끝냄
+            import sys
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(0)
 
 
 if __name__ == "__main__":
