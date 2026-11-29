@@ -23,6 +23,7 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
 
 import cv2
@@ -88,7 +89,10 @@ def parse():
     ap.add_argument("--af", action="store_true", help="자동 초점을 켜 둠 (기본: 켠 뒤 3초에 끔 — 초점이 움직이면 초점거리도 바뀜)")
     ap.add_argument("--hfov", type=float, default=None, help="카메라 가로 시야각(도). 모르면 비워 두면 종이로 추정")
     ap.add_argument("--hand", choices=["right", "left"], default="right")
-    ap.add_argument("--robot", choices=["preview", "agxbus", "sdk"], default="preview")
+    ap.add_argument("--robot", choices=["preview", "agxbus", "sdk", "sim"], default="preview",
+                    help="11/30 sim = MuJoCo 시뮬 PiPER 를 이 프로그램 안에서 (중력·집게·정육면체·손목/앞 카메라 기록, B 처음 자세)")
+    ap.add_argument("--sim-args", default="", help="11/30 시뮬 팔 쪽 설정 (예: \"--max-speed 0.3 --joint-rate 1.5 --sim-new-layout\")")
+    ap.add_argument("--no-sim-viewer", action="store_true", help="11/30 MuJoCo 창 없이")
     ap.add_argument("--send", default=None, metavar="주소[:포트]",
                     help=f"팔이 붙은 연구실 PC 주소. 주면 손 측정만 보내고 팔은 그쪽 robot_server.py 가 움직임 (포트 기본 {PORT})")
     ap.add_argument("--can", default="can0")
@@ -208,9 +212,27 @@ class Smoother:
 def main():
     a = parse()
     kin = PiperKin()
-    link = Link(a.send) if a.send else None
+    sim_th = None
+    if a.robot == "sim" and not a.send:
+        # 11/30 사용자 "노트북은 아예 빼 줘", "굳이 서버를 넣어야 해?": 시뮬 팔과 그 제어(초당 100번, 안전장치, B, 기록)를
+        # 이 프로그램 안 스레드로 돌린다. 네트워크 없이 메모리로 주고받으므로 따로 켤 것이 없다 (robot_server.main 과 같은 코드)
+        import shlex
+        import threading
+
+        import robot_server
+        from net import LocalLink, LocalServer
+        lsrv = LocalServer()
+        sim_argv = (["--robot", "sim", "--out", a.out] + ([] if a.no_sim_viewer else ["--sim-viewer"])
+                    + shlex.split(a.sim_args or ""))
+        sim_th = threading.Thread(target=robot_server.main, kwargs={"argv": sim_argv, "srv": lsrv}, daemon=True)
+        sim_th.start()
+        link = LocalLink(lsrv)
+        print("[시뮬] 시뮬 PiPER 를 이 프로그램 안에서 켰습니다 (실물 팔 아님). MuJoCo 창 N = 정육면체·판 새 자리")
+    else:
+        link = Link(a.send) if a.send else None
+    local = sim_th is not None
     arm = make_arm("preview" if link else a.robot, a.can, a.speed)
-    if link:
+    if link and not local:
         print(f"[연결] 손 측정을 {link.addr[0]}:{link.addr[1]} 로 보냄. 연구실 PC 에서 robot_server.py 를 켜 두세요.")
     if arm.is_real:
         print("\n[안전] 실물 팔입니다. 팔 둘레를 비우고, 전원 스위치 옆에 사람이 있어야 합니다.")
@@ -666,7 +688,7 @@ def main():
             st = link.poll()
             if st and st.get("msg_n") != seen_msg_n:
                 if seen_msg_n is not None and st.get("msg"):
-                    msg, msg_t = "robot PC: " + st["msg"], t
+                    msg, msg_t = ("sim arm: " if local else "robot PC: ") + st["msg"], t
                 seen_msg_n = st.get("msg_n")
             # 연구실 PC 가 따라가기·기록을 껐는데 여기는 켜져 있으면 (통신 끊김·멈춤) 여기도 맞춰 끈다
             if link.connected and st:
@@ -687,7 +709,10 @@ def main():
                 tgt, fol, x0, y0 = np.array(st["tgt"], float), bool(st["follow"]), st["x0"], st["y0"]
             else:
                 q_now, w_now, tgt, fol, x0, y0 = HOME_Q, float("nan"), None, False, a.x0, a.y0
-            if link.connected:
+            if link.connected and local:
+                extra_txt = ["sim arm (MuJoCo, not real)", "N in MuJoCo window = new layout",
+                             "PAUSED" if st.get("paused") else ""]
+            elif link.connected:
                 extra_txt = [f"robot PC {link.addr[0]}", f"ping {link.rtt*1000:.0f} ms" if link.rtt else "",
                              ("!REAL ARM" if st.get("real") else "preview arm") + (" PAUSED" if st.get("paused") else "")]
                 if st.get("ver") and st["ver"] != my_ver:               # 연구실 PC 와 코드가 다름 (11/17)
@@ -696,6 +721,8 @@ def main():
                         print(f"[버전] 노트북 코드 {my_ver}, 연구실 PC 코드 {st['ver']} — 다릅니다. "
                               "노트북은 다시 켜면 GitHub 에서 새 코드를 받고, 연구실 PC 는 연구실에서 맞춰야 합니다")
                         ver_warned = True
+            elif local:
+                extra_txt = ["starting sim arm..."]
             else:
                 extra_txt = [f"!no answer from", f"!{link.addr[0]}:{link.addr[1]}", "!start robot_server.py"]
             panel = robot_panel(kin, q_now, tgt, x0, y0, w_now, fol, rec_on(), extra_txt)
@@ -754,7 +781,7 @@ def main():
                 if follow:
                     follow = False
                 home_n += 1
-                msg, msg_t = "robot PC: going to start pose (SPACE stops)", t
+                msg, msg_t = ("sim arm" if local else "robot PC") + ": going to start pose (SPACE stops)", t
             else:
                 msg, msg_t = "B (start pose) works with robot_server.py: run teleop with --send", t
         if mode == "corners" and key in BACKSPACE and clicks:
@@ -870,6 +897,12 @@ def main():
     cv2.destroyAllWindows()
     if rec:
         print(f"[끝] 기록 {len(rec.saved)}개" + (f" → {rec.dir}" if rec.saved else ""))
+    elif local:
+        sim_th.join(timeout=10.0)                            # 시뮬 쪽이 마지막 기록을 저장하고 끝날 때까지
+        # MuJoCo 창이 파이썬 종료 정리와 부딪혀 코어 덤프가 나므로 (11/30) 저장이 끝난 뒤 바로 끝냄
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
     else:
         print("[끝] 기록은 연구실 PC 의 data/ 폴더에 있습니다")
 

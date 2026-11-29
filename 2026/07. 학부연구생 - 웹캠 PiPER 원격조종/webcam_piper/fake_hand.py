@@ -1,18 +1,17 @@
-"""가짜 노트북: 사람 손 없이 robot_server.py 에 손 측정 패킷을 보낸다 (2026-11-30, 시뮬 확인용).
+"""가짜 손: 사람 손 없이 시뮬 PiPER 를 움직여 본다 (2026-11-30, 시뮬 확인용).
 
-11/30 실물 PiPER 를 석사형이 가져가서, 웹캠 조종 → 연구실 PC → 팔 길을 시뮬 팔(--robot sim)로 확인한다.
-노트북 teleop.py --send 와 같은 패킷(hand, follow, rec, grip, yawf, sq, home, disc …)을 net.Link 로 보낸다.
+11/30 실물 PiPER 를 석사형이 가져가서, 웹캠 조종 길을 시뮬 팔로 확인한다. 카메라가 재는 손 대신
+각본으로 만든 손이나 녹화해 둔 손을 teleop.py 와 똑같은 신호(손 위치·돌림·손가락 사이, SPACE·R·B)로 보낸다.
 
-두 가지:
-  --replay data/20261116_171538/ep_000.npz   실제로 녹화한 사람 손 (집기점·돌림·손가락 사이)을 녹화된 박자 그대로 다시 보냄
+기본은 이 프로그램 안에서 시뮬 팔을 켠다 (teleop.py --robot sim 과 같은 길, 따로 켤 것 없음).
   --script cube --episodes 3                 각본 손: 정육면체 위 → 내려가 쥐기 → 들기 → 판 위 → 놓기 → 들기 → B (처음 자세)
-                                              정육면체·판 자리는 서버 답장(sim)에서 읽는다 (--robot sim 일 때만)
+  --replay data/20261116_171538/ep_000.npz   실제로 녹화한 손을 녹화된 박자 그대로 다시
+  --target 주소:포트                         (예전 방식) 따로 켠 robot_server.py 로 보냄
 
-사람 손 좌표는 SPACE 순간 손 자리를 기준으로 움직인 만큼만 쓰이므로 (서버 --start keep), 각본 손은
+사람 손 좌표는 SPACE 순간 손 자리를 기준으로 움직인 만큼만 쓰이므로 (--start keep), 각본 손은
   손 = 기준 손 + (로봇 목표 − SPACE 때 집게 끝)  으로 만든다 (gain 1). 손 돌림 0 = 정육면체 면과 나란히 쥠.
 
-  ~/smolVLA/.venv/bin/python webcam_piper/robot_server.py --robot sim --headless --sim-new-layout --out /tmp/x &
-  ~/smolVLA/.venv/bin/python webcam_piper/fake_laptop.py --script cube --episodes 3
+  webcam_piper/.venv/bin/python webcam_piper/fake_hand.py --script cube --episodes 3 --viewer
 """
 import argparse
 import glob
@@ -22,15 +21,15 @@ import time
 
 import numpy as np
 
-from net import Link
+from net import Link, LocalLink, LocalServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE_Z = 0.90
 
 
-class Laptop:
-    def __init__(self, target, hz=30.0, sq=0.025):
-        self.link = Link(target)
+class Hand:
+    def __init__(self, link, hz=30.0, sq=0.025):
+        self.link = link
         self.hz = hz
         self.sq = sq
         self.home_n = 0
@@ -98,7 +97,7 @@ def go_home(lt):
 def run_script(lt, a):
     ok = lt.wait_for(lambda s: "sim" in s, timeout=10.0)
     if not ok:
-        raise SystemExit("서버 답장에 sim 자리가 없음 — robot_server.py --robot sim 으로 켰나요?")
+        raise SystemExit("서버 답장에 sim 자리가 없음 — 시뮬 팔(--robot sim)이 켜졌는지 확인하세요")
     results = []
     for ep in range(a.episodes):
         go_home(lt)
@@ -182,7 +181,10 @@ def run_replay(lt, a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--target", default="127.0.0.1:5005")
+    ap.add_argument("--target", default=None, help="따로 켠 robot_server.py 주소:포트 (안 주면 이 프로그램 안에서 시뮬 팔을 켬)")
+    ap.add_argument("--viewer", action="store_true", help="MuJoCo 창으로 보기")
+    ap.add_argument("--seed", type=int, default=0, help="정육면체·판 자리 난수")
+    ap.add_argument("--sim-args", default="", help="시뮬 팔 쪽 설정 더 (예: \"--max-speed 0.3 --joint-rate 1.5\")")
     ap.add_argument("--replay", default=None, help="녹화된 ep_XXX.npz (hand, hand_yaw, hand_gap, t, follow)")
     ap.add_argument("--follow-all", action="store_true", help="녹화 때 따라가기가 꺼져 있던 구간도 따라가게")
     ap.add_argument("--rate", type=float, default=1.0, help="재생 빠르기 배수")
@@ -192,9 +194,23 @@ def main():
     ap.add_argument("--up", type=float, default=0.08, help="옮길 때 높이 (책상 위 m)")
     ap.add_argument("--grasp-z", type=float, default=0.02, help="쥘 때 집게 끝 높이 (책상 위 m)")
     ap.add_argument("--place-z", type=float, default=0.035, help="놓을 때 집게 끝 높이 (책상 위 m)")
-    ap.add_argument("--out", default=None, help="서버 --out 폴더 (주면 에피소드마다 결과를 읽어 보여 줌)")
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "fake_hand"), help="기록 폴더 (에피소드마다 결과를 읽어 보여 줌)")
     a = ap.parse_args()
-    lt = Laptop(a.target)
+    th = None
+    if a.target:
+        link = Link(a.target)
+    else:                                                 # 이 프로그램 안에서 시뮬 팔 (teleop.py --robot sim 과 같은 길)
+        import shlex
+        import threading
+
+        import robot_server
+        srv = LocalServer()
+        argv = (["--robot", "sim", "--out", a.out, "--sim-seed", str(a.seed)] + (["--sim-viewer"] if a.viewer else [])
+                + (["--sim-new-layout"] if a.script else []) + shlex.split(a.sim_args))
+        th = threading.Thread(target=robot_server.main, kwargs={"argv": argv, "srv": srv}, daemon=True)
+        th.start()
+        link = LocalLink(srv)
+    lt = Hand(link)
     try:
         if a.replay:
             run_replay(lt, a)
@@ -204,6 +220,12 @@ def main():
             raise SystemExit("--replay 나 --script 중 하나")
     finally:
         lt.bye()
+        if th is not None:                                # 시뮬 쪽이 마지막 기록을 저장하고 끝날 때까지 기다린 뒤 바로 끝냄
+            th.join(timeout=10.0)                         # (MuJoCo 창이 파이썬 종료 정리와 부딪혀 코어 덤프가 나므로)
+            import sys
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(0)
 
 
 if __name__ == "__main__":

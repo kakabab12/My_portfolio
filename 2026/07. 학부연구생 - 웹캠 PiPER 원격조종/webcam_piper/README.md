@@ -263,25 +263,21 @@ python teleop.py --send 172.xx.xx.xx
 
 ## 실물 팔 없이: 시뮬 팔 (11/30)
 
-실물 PiPER 를 석사형이 쓰는 동안은 연구실 PC 쪽을 MuJoCo 시뮬 팔로 켠다. 가상 팔(preview)과 달리 중력·부딪힘·집게가 있어 정육면체를 실제로 집어 옮길 수 있고, 손목·앞 카메라 그림도 기록된다. 안전장치·키·기록 형식은 실물과 같다. 바탕화면 아이콘 **PiPER 시뮬 조종** (`start_piper_sim.sh`) 이 두 창을 함께 켠다.
+실물 PiPER 를 석사형이 쓰는 동안은 MuJoCo 시뮬 PiPER 로 연습하고 시범을 모은다. **프로그램 하나**: 카메라 두 대로 손을 재고, 같은 프로그램 안에서 시뮬 팔(중력·부딪힘·집게·손목/앞 카메라)을 움직이고 기록한다. 서버를 따로 켜지 않는다. 안전장치·B 처음 자세·기록 형식은 실물 때 연구실 PC 프로그램(`robot_server.py`)과 같은 코드를 쓴다. 바탕화면 아이콘 **PiPER 시뮬 조종** (`start_piper_sim.sh`).
 
 ```bash
-~/smolVLA/.venv/bin/python robot_server.py --robot sim --sim-viewer
-```
-```bash
-.venv/bin/python teleop.py --cam 0 --cam2 2 --send 127.0.0.1
+.venv/bin/python teleop.py --robot sim --cam 0 --cam2 2
 ```
 
 ![시뮬 조종 4K](img/시뮬_조종_4k.gif)
 
-| robot_server.py 시뮬 옵션 | 뜻 |
+| teleop.py 시뮬 옵션 | 뜻 |
 |---|---|
-| `--robot sim` | MuJoCo 시뮬 팔 (`sim_arm.py`, 장면은 `point_policy/sim_scene.py`). `~/smolVLA/.venv` 로 돌린다 |
-| `--sim-viewer` | MuJoCo 창. 창에서 N = 정육면체·판 새 자리 (들고 있지 않을 때만) |
-| `--sim-new-layout` | R 로 기록을 시작할 때마다 새 자리 |
-| `--sim-layout cx cy px py` | 정육면체·판 자리를 정해서 (로봇 좌표 m) |
+| `--robot sim` | MuJoCo 시뮬 팔을 이 프로그램 안에서 (`sim_arm.py`, 장면은 `point_policy/sim_scene.py`). `webcam_piper/.venv` 에 mujoco 3.8.1 (11/30) |
+| `--sim-args "..."` | 시뮬 팔 쪽 설정. `--max-speed`, `--joint-rate`, `--sim-new-layout` (R 마다 새 자리), `--sim-layout cx cy px py` 등 robot_server.py 옵션 |
+| `--no-sim-viewer` | MuJoCo 창 없이 (창에서 N = 정육면체·판 새 자리) |
 
-사람 손 없이 시험: `fake_laptop.py --script cube --episodes 3` (각본 손), `--replay data/…/ep_000.npz` (녹화한 손 다시). 11/30 시험 (모두 시뮬): 각본 손 2번 모두 정육면체를 판 위에 놓음, 11/16 실제 손 녹화 80초 재생에서 팔이 책상에 닿을 뻔한 박자 0. 실물 마찰·그리퍼 힘·CAN 지연은 시뮬로 확인되지 않는다.
+사람 없이 시험: `fake_hand.py --script cube --episodes 3` (각본 손), `--replay data/…/ep_000.npz` (녹화한 손 다시). 11/30 시험 (모두 시뮬): 각본 손 2번 모두 정육면체를 판 위에 놓음 (집게 끝과 목표 가운데값 1.1 mm), 11/16 실제 손 녹화 80초 재생에서 팔이 책상에 닿을 뻔한 박자 0. 실물 마찰·그리퍼 힘·CAN 지연은 시뮬로 확인되지 않는다.
 
 ## 실물 팔 (한 컴퓨터에 카메라와 팔이 다 있을 때)
 
@@ -344,14 +340,14 @@ sudo ip link set can0 up type can bitrate 1000000
 |---|---|
 | `teleop.py` | 실행 파일 (화면, 키, 보정, 따라가기, 기록). `--send` 면 손 측정만 보냄 |
 | `robot_server.py` | 연구실 PC 쪽: 받은 손 측정 → 팔, 기록, 끊기면 멈춤 |
-| `net.py` | 노트북 ↔ 연구실 PC UDP 통신 |
+| `net.py` | 노트북 ↔ 연구실 PC UDP 통신, 한 프로그램 안 주고받기 LocalLink·LocalServer (11/30) |
 | `panel.py` | 오른쪽 로봇 그림 |
 | `geometry.py` | 종이 모서리 → 카메라 자세, 손 펴서 올려놓기 → 손 크기, 손 21점 → 책상 좌표의 집기점·집게 방향·손가락 사이 |
 | `hand.py` | MediaPipe 손 찾기, 1€ 필터, 가운데 값(Median3)·멈춤 구역(StillZone) (11/20) |
 | `start_piper.sh`, `img/piper_icon.png` | 바탕화면 아이콘이 부르는 스크립트: 서버 창 + 카메라 창 (11/20) |
-| `start_piper_sim.sh` | 바탕화면 아이콘 'PiPER 시뮬 조종': 시뮬 서버 창 + 카메라 창 (11/30) |
+| `start_piper_sim.sh` | 바탕화면 아이콘 'PiPER 시뮬 조종': 프로그램 하나 (teleop.py --robot sim) (11/30) |
 | `sim_arm.py` | 시뮬 PiPER 팔 (MuJoCo): 실물 팔과 같은 함수, 실시간 물리 스레드, 손목·앞 카메라, 창 (11/30) |
-| `fake_laptop.py` | 가짜 노트북: 각본 손(정육면체 옮기기)이나 녹화한 손을 teleop 과 같은 패킷으로 보냄 (11/30) |
+| `fake_hand.py` | 가짜 손: 사람 없이 각본 손(정육면체 옮기기)이나 녹화한 손으로 시뮬 팔을 움직여 시험 (11/30) |
 | `real_home_test.py` | 실물 B 시험: 가짜 손으로 옮긴 뒤 처음 자세로 (11/20) |
 | `home.py`, `save_home.py`, `home_pose.json` | 처음 자세: 저장(CAN 듣기만), 불러오기, 가는 길 책상 확인, 최소 저크로 가기 (11/20) |
 | `mapping.py` | 사람 집기점 → 로봇 집게 끝 목표, 속도·범위 제한 |

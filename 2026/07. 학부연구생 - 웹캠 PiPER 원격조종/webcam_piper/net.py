@@ -158,6 +158,76 @@ class Server:
         self.sock.close()
 
 
+class LocalServer:
+    """11/30 한 프로그램 안에서 (네트워크 없이): Server 와 같은 꼴. teleop.py --robot sim 이 robot_server 제어를 스레드로 돌릴 때."""
+
+    def __init__(self):
+        import threading
+        self.lock = threading.Lock()
+        self.inbox = None
+        self.status = None
+        self.peer = None
+        self.port = 0
+        self.last_seq = 0
+        self.last_rx = None
+        self.new_peer = False
+        self.stopped = False
+
+    def _put(self, msg):
+        with self.lock:
+            if self.peer is None:
+                self.peer, self.new_peer = (("local", 0), int(msg["sid"])), True
+            self.inbox = msg
+
+    def poll(self):
+        with self.lock:
+            m, self.inbox = self.inbox, None
+        if m is not None:
+            self.last_seq, self.last_rx = int(m["seq"]), time.monotonic()
+        return m
+
+    def age(self):
+        return float("inf") if self.last_rx is None else time.monotonic() - self.last_rx
+
+    def reply(self, **fields):
+        with self.lock:
+            self.status = {"ack": self.last_seq, **fields}
+
+    def close(self):
+        pass
+
+
+class LocalLink:
+    """11/30 LocalServer 짝: Link 와 같은 꼴 (send, poll, connected, rtt, addr, close)."""
+
+    def __init__(self, server):
+        self.srv = server
+        self.addr = ("sim", 0)
+        self.sid = random.randrange(1 << 30)
+        self.seq = 0
+        self.status = None
+        self.last_rx = None
+        self.rtt = None
+
+    def send(self, **fields):
+        self.seq += 1
+        self.srv._put({"sid": self.sid, "seq": self.seq, **fields})
+
+    def poll(self):
+        with self.srv.lock:
+            st = self.srv.status
+        if st is not None and st is not self.status:
+            self.status, self.last_rx = st, time.monotonic()
+        return self.status
+
+    @property
+    def connected(self):
+        return self.last_rx is not None and time.monotonic() - self.last_rx < 1.0
+
+    def close(self):
+        self.srv.stopped = True
+
+
 def my_ips():
     """이 컴퓨터의 망 주소 (노트북에 알려 줄 것)."""
     ips = set()

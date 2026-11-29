@@ -35,7 +35,7 @@ from stream import Follower, LogArm
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def parse():
+def parse(argv=None):
     ap = argparse.ArgumentParser(description="노트북 손 측정 → PiPER")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--robot", choices=["preview", "agxbus", "sdk", "sim"], default="preview",
@@ -104,15 +104,19 @@ def parse():
                     help="11/26 손 값 사이 중간 점: linear 곧게 같은 빠르기 (11/20) / cubic s = 3t² − 2t³ (석사형 메모, 처음·끝 속도 0)")
     ap.add_argument("--cmd-log", default=None, help="11/26 팔에 보낸 명령을 이 npz 로 남김 (시험·분석용)")
     ap.add_argument("--run-seconds", type=float, default=None, help=argparse.SUPPRESS)   # 시험용
-    return ap.parse_args()
+    return ap.parse_args(argv)
 
 
 VER = None
 
 
-def main():
+def main(argv=None, srv=None):
+    """srv 를 주면 (11/30 net.LocalServer) 다른 프로그램 안에서 스레드로 돈다: teleop.py --robot sim. 창 없이, 끝나도 프로그램을 끄지 않음."""
     global VER
-    a = parse()
+    a = parse(argv)
+    embedded = srv is not None
+    if embedded:
+        a.headless = True
     VER = code_version()
     kin = PiperKin()
     sim_arm = None
@@ -192,11 +196,12 @@ def main():
         print("[처음 자세] 저장한 자세는 집게 끝이 책상에 너무 가까워서 (모델로 %.1f cm) 같은 방향으로 %.1f cm 들어 올린 자세로 감 (--home-clear)"
               % ((a.home_clear - home_lift) * 100, home_lift * 100))
     if home_q is not None:
-        print("[처음 자세] %s 의 관절(도) %s — 노트북 B 로 돌아감" % (os.path.basename(HOME_FILE),
+        print("[처음 자세] %s 의 관절(도) %s — B 로 돌아감" % (os.path.basename(HOME_FILE),
                                                      ", ".join(f"{math.degrees(v):.1f}" for v in home_q)))
     else:
         print("[처음 자세] 저장된 것 없음 — 팔을 손으로 옮겨 두고 python save_home.py")
-    srv = Server(a.port)
+    if not embedded:
+        srv = Server(a.port)
     cams = {k: CamGrabber(i) for k, i in (("wrist", a.wrist_cam), ("front", a.front_cam)) if i is not None}
     if a.fake_cams:                                     # 11/26 시험용
         cams = {"wrist": FakeCam("wrist"), "front": FakeCam("top")}
@@ -212,8 +217,9 @@ def main():
                            **({"sim": {"task": sim_arm.task.get("_path"), "layout": sim_arm.layout,
                                        "note": "MuJoCo 시뮬 팔 (실물 아님). sim_cube = 정육면체 위치(3)+사원수(4)"}}
                               if sim_arm is not None else {})})
-    ips = ", ".join(my_ips()) or "?"
-    print(f"[대기] 노트북에서:  python teleop.py --send <이 PC 주소>:{a.port}    이 PC 주소: {ips}")
+    if not embedded:
+        ips = ", ".join(my_ips()) or "?"
+        print(f"[대기] 노트북에서:  python teleop.py --send <이 PC 주소>:{a.port}    이 PC 주소: {ips}")
     win = None if a.headless else "robot_server"
     if win:
         try:
@@ -288,7 +294,8 @@ def main():
                 stop_home("new laptop connected: start pose move stopped")
                 prev_req, rec_req_prev, disc_prev, home_prev = None, False, None, None
                 seen_peer = srv.peer[0]
-                say(f"laptop {seen_peer[0]} connected")
+                if not embedded:
+                    say(f"laptop {seen_peer[0]} connected")
             if m is not None:
                 last = m
                 if m.get("cal"):
@@ -443,6 +450,8 @@ def main():
                         prev_req = None
             if a.run_seconds is not None and t - t_start > a.run_seconds:
                 break
+            if embedded and srv.stopped and srv.inbox is None:    # 11/30 teleop 이 끝남 (끝 패킷까지 처리한 뒤)
+                break
             spare = period - (time.monotonic() - t)
             if spare > 0:
                 time.sleep(spare)
@@ -467,7 +476,7 @@ def main():
         if win:
             cv2.destroyAllWindows()
         print(f"[끝] 기록 {len(rec.saved)}개" + (f" → {rec.dir}" if rec.saved else ""))
-        if sim_arm is not None:
+        if sim_arm is not None and not embedded:
             # 11/30: MuJoCo 창·그림 문맥이 파이썬 종료 정리와 부딪혀 코어 덤프가 났다 (기록은 위에서 이미 저장됨) → 바로 끝냄
             import sys
             sys.stdout.flush()
