@@ -237,6 +237,7 @@ def main(argv=None, srv=None):
     hand, last = None, None
     period = 1.0 / a.hz
     t_start = t_prev = time.monotonic()
+    n_loop, dt_max, rate_said = 0, 0.0, False          # 11/30 제어 박자 확인 (켠 뒤 10초에 한 번 알림)
     seen_peer = None
 
     def say(text):
@@ -287,6 +288,16 @@ def main(argv=None, srv=None):
         while True:
             t = time.monotonic()
             dt, t_prev = t - t_prev, t
+            n_loop += 1
+            if n_loop > 5:
+                dt_max = max(dt_max, dt)
+            if not rate_said and t - t_start > 10.0:
+                rate_said = True
+                rate = n_loop / (t - t_start)
+                lag = getattr(sim_arm, "lag_max", 0.0) if sim_arm is not None else 0.0
+                print("[박자] 제어 초당 %.0f번 (목표 %.0f), 가장 늦은 박자 %.0f ms%s%s"
+                      % (rate, a.hz, dt_max * 1000, ", 시뮬 물리 밀림 최대 %.2f 초" % lag if sim_arm is not None else "",
+                         "  ← 느림: 다른 무거운 프로그램을 끄세요" if rate < 0.8 * a.hz else ""))
             m = srv.poll()
             if srv.new_peer:
                 srv.new_peer = False
@@ -360,7 +371,7 @@ def main(argv=None, srv=None):
 
             age = srv.age()
             if follow and age > a.timeout:
-                force_stop(f"no packet for {age:.1f} s: follow stopped (SPACE on laptop)")
+                force_stop(f"no packet for {age:.1f} s: follow stopped (press SPACE again)")
             if rec.on and age > 3.0:
                 r = rec.stop()
                 rec_req_prev = False

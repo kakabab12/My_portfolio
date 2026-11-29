@@ -224,7 +224,14 @@ def main():
         lsrv = LocalServer()
         sim_argv = (["--robot", "sim", "--out", a.out] + ([] if a.no_sim_viewer else ["--sim-viewer"])
                     + shlex.split(a.sim_args or ""))
-        sim_th = threading.Thread(target=robot_server.main, kwargs={"argv": sim_argv, "srv": lsrv}, daemon=True)
+        def run_sim():
+            try:
+                robot_server.main(argv=sim_argv, srv=lsrv)
+            except Exception:                                      # noqa: BLE001
+                import traceback
+                traceback.print_exc()
+                print("[시뮬] 시뮬 팔이 멈췄습니다 (위 오류). 카메라 창에서 Q 로 끄고 다시 켜세요")
+        sim_th = threading.Thread(target=run_sim, daemon=True)
         sim_th.start()
         link = LocalLink(lsrv)
         print("[시뮬] 시뮬 PiPER 를 이 프로그램 안에서 켰습니다 (실물 팔 아님). MuJoCo 창 N = 정육면체·판 새 자리")
@@ -722,7 +729,7 @@ def main():
                               "노트북은 다시 켜면 GitHub 에서 새 코드를 받고, 연구실 PC 는 연구실에서 맞춰야 합니다")
                         ver_warned = True
             elif local:
-                extra_txt = ["starting sim arm..."]
+                extra_txt = ["starting sim arm..."] if sim_th.is_alive() else ["!sim arm stopped", "!see terminal, Q to quit"]
             else:
                 extra_txt = [f"!no answer from", f"!{link.addr[0]}:{link.addr[1]}", "!start robot_server.py"]
             panel = robot_panel(kin, q_now, tgt, x0, y0, w_now, fol, rec_on(), extra_txt)
