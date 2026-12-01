@@ -1,0 +1,541 @@
+"""두 손으로 PiPER 두 대 조종 + 시범 기록 (2026-12-01).
+
+12/1 사용자: "로봇팔 2대 사용해서 움직여야 하는데 2대 기준으로 해줘".
+왼손 → 왼팔, 오른손 → 오른팔. 카메라 두 대로 두 손을 같이 재고(삼각측량, hand_pair.py), 팔마다 '손이 움직인 만큼 집게 끝도 움직인다'.
+프로그램 하나만 켜면 된다. 팔 쪽(pair_server.py)은 저절로 켜지고 같이 꺼진다.
+
+  python teleop_pair.py                        시뮬 팔 두 대 (기본)
+  python teleop_pair.py --scene bar            두 팔로 긴 막대 들기
+  python teleop_pair.py --robot agxbus --can-left can_left --can-right can_right --arm-gap 0.50    실물 두 대 (아직 시험하지 못함)
+
+키 (카메라 창)
+  SPACE 두 팔 따라가기 켜기 / 하나라도 켜져 있으면 모두 멈춤      1 왼팔만   2 오른팔만
+  R 기록 시작/끝 (두 팔을 한 파일로)   X 방금 기록 지우기   B 두 팔 처음 자세   N 물체 새 자리 (시뮬)
+  TAB 손 모양 (손 전체 ↔ 엄지·검지)   G 그리퍼   Y 손 돌림   [ ] 집게 약하게·세게   C 종이 다시 찾기   Q 끝
+안전
+  - 손을 1초 넘게 놓친 팔은 멈춘다 (다른 팔은 계속). 카메라 프로그램이 0.5초 넘게 말이 없으면 두 팔 다 멈춘다.
+  - 두 팔이 2 cm 안으로 가까워지면 더 다가가지 않고, 8 cm 안에서는 느려진다 (pair_guard.py).
+  - 따라가는 중에는 왼손·오른손을 바꾸지 않는다. 두 손이 잠깐 겹쳐 하나만 보이면 안 보이는 쪽 팔은 그 자리.
+보정: 종이(A4)만 두 카메라에 보이면 된다. 손을 펴서 재는 보정은 필요 없다 (두 카메라 삼각측량이라 손 크기를 몰라도 됨).
+"""
+import argparse
+import json
+import math
+import os
+import shlex
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import cv2
+import numpy as np
+
+from geometry import A4_D, A4_W, CORNERS_TABLE, GRIPS, TableCalib
+from hand import HandTracker, draw_hand
+from hand_pair import SIDES, HandPair
+from net import Link
+from pair_server import PORTS
+from panel import DISP_H, pair_panel
+from paper import PaperFinder
+from piper_kin import PiperKin
+from recorder import CamGrabber
+from teleop import GRIP_KEYS, GRIP_NAME, GRIP_SQUEEZE, GRIP_YGM, Smoother
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ARM_PY = "/home/user/smolVLA/chanhyuk_piper-teleop/.venv/bin/python"       # 실물일 때 팔 쪽 파이썬 (agx-bus 가 깔린 것)
+COL = {"left": (255, 140, 40), "right": (60, 200, 60)}                      # 왼손 파랑, 오른손 초록 (BGR)
+CALIB, CALIB_PAIR = os.path.join(HERE, "calib.json"), os.path.join(HERE, "calib_pair.json")
+LOST_S = 1.0
+
+
+def parse(argv=None):
+    ap = argparse.ArgumentParser(description="두 손으로 PiPER 두 대 조종")
+    ap.add_argument("--cam", type=int, default=0)
+    ap.add_argument("--cam2", type=int, default=2)
+    ap.add_argument("--width", type=int, default=1280)
+    ap.add_argument("--height", type=int, default=960)
+    ap.add_argument("--af", action="store_true", help="자동 초점을 켜 둠 (기본: 켠 뒤 3초에 끔)")
+    ap.add_argument("--hfov", type=float, default=None)
+    ap.add_argument("--robot", choices=["sim", "preview", "agxbus", "sdk"], default="sim")
+    ap.add_argument("--can-left", default="can_left")
+    ap.add_argument("--can-right", default="can_right")
+    ap.add_argument("--arm-gap", type=float, default=0.50, help="두 팔 밑동 사이 (m)")
+    ap.add_argument("--scene", choices=["cubes", "bar"], default="cubes")
+    ap.add_argument("--swap", action="store_true", help="왼손 → 오른팔, 오른손 → 왼팔")
+    ap.add_argument("--grip", choices=["whole", "pinch"], default="whole")
+    ap.add_argument("--squeeze", type=float, default=None)
+    ap.add_argument("--down-only", action="store_true", help="집게는 늘 아래를 보고 돌림만 따라감")
+    ap.add_argument("--still-mm", type=float, default=3.0)
+    ap.add_argument("--no-steady", action="store_true")
+    ap.add_argument("--max-err", type=float, default=25.0, help="두 화면이 이보다(px) 어긋나면 그 손은 안 씀")
+    ap.add_argument("--arm-args", default="--lift 0 --max-speed 0.3 --joint-rate 1.5 --rot-rate 90",
+                    help="팔 쪽 속도 제한 (한 대 아이콘과 같은 값)")
+    ap.add_argument("--server-args", default="", help="pair_server.py 에 더 줄 것 (예 \"--sim-new-layout\")")
+    ap.add_argument("--server-python", default=None, help="팔 쪽 파이썬 (기본: 시뮬이면 이 파이썬, 실물이면 agx-bus 가 깔린 것)")
+    ap.add_argument("--no-sim-viewer", action="store_true")
+    ap.add_argument("--out", default=os.path.join(HERE, "data"))
+    ap.add_argument("--status", default=None, metavar="폴더", help="상태(status.json)와 화면(view.jpg)을 남김 — 확인용")
+    ap.add_argument("--run-seconds", type=float, default=None, help=argparse.SUPPRESS)
+    return ap.parse_args(argv)
+
+
+# ───────── 보정 ─────────
+def load_calibs(w, h, cam, cam2):
+    """두 카메라 종이 보정: calib_pair.json 과 calib.json(한 대 조종·cam_check) 중 나중에 저장한 것. 돌려줌 (c1, c2, 어디서, 믿을 만한지)."""
+    files = [f for f in (CALIB_PAIR, CALIB) if os.path.exists(f)]
+    for f in sorted(files, key=os.path.getmtime, reverse=True):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                d = json.load(fh)
+            t1, t2 = d.get("table"), d.get("table2")
+            if t1 and t2 and t1["w"] == w and t1["h"] == h and t2["w"] == w and t2["h"] == h and d.get("cam2", cam2) == cam2 \
+                    and d.get("cam", cam) == cam:
+                return TableCalib.from_dict(t1), TableCalib.from_dict(t2), os.path.basename(f), d.get("paper_source") == "cam_check"
+        except (OSError, ValueError, KeyError) as e:
+            print(f"[보정] {os.path.basename(f)} 을 못 읽음 ({e})")
+    return None, None, None, False
+
+
+def save_calibs(c1, c2, a, source="auto"):
+    with open(CALIB_PAIR, "w", encoding="utf-8") as f:
+        json.dump({"table": c1.to_dict() if c1 else None, "table2": c2.to_dict() if c2 else None, "cam": a.cam, "cam2": a.cam2,
+                   "paper_source": source, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
+
+
+def coverage(c1, c2, margin=40):
+    """두 손이 움직일 자리(앞뒤 −15~20, 좌우 15~40, 높이 0~25 cm)가 두 카메라에 같이 보이는 비율 {왼쪽, 오른쪽}."""
+    out = {}
+    for s, sg in (("left", 1), ("right", -1)):
+        P = np.array([[x, sg * y, z] for x in np.linspace(-0.15, 0.20, 6) for y in np.linspace(0.15, 0.35, 6) for z in np.linspace(0, 0.25, 5)])
+        ok = np.ones(len(P), bool)
+        for c in (c1, c2):
+            X = (c.R @ P.T).T + c.t
+            p = c.project(P)
+            ok &= (X[:, 2] > 0) & (p[:, 0] > margin) & (p[:, 0] < c.w - margin) & (p[:, 1] > margin) & (p[:, 1] < c.h - margin)
+        out[s] = float(ok.mean())
+    return out
+
+
+def say_coverage(c1, c2):
+    cov = coverage(c1, c2)
+    low = [s for s in SIDES if cov[s] < 0.8]
+    print("[카메라 자리] 두 손이 움직일 자리 가운데 두 카메라에 같이 보이는 곳: 왼손 쪽 %.0f%%, 오른손 쪽 %.0f%%" % (cov["left"] * 100, cov["right"] * 100))
+    if low:
+        print("             80% 가 안 됩니다. 카메라를 뒤로·높이 옮기세요. 권하는 자리: 종이 가운데에서 앞 60 cm, 좌우 30 cm, 높이 80 cm, 종이를 보게"
+              " (계산으로 100%, 실제로는 재 보지 않음)")
+    return cov
+
+
+# ───────── 손 두 개 → 팔 두 대에 보낼 것 ─────────
+class HandSide:
+    """한 손: 거르기, 따라가기 켜짐, 놓친 시간."""
+
+    def __init__(self, a, side):
+        self.side = side
+        self.smooth = Smoother(steady=not a.no_steady, still_m=a.still_mm / 1000.0)
+        self.follow = False
+        self.meas = self.raw = None
+        self.mismatch = None
+
+    def feed(self, t, raw):
+        self.raw = raw
+        self.meas = self.smooth(t, raw)
+        return self.meas
+
+    def lost_for(self, t):
+        return 0.0 if self.smooth.lost_since is None else t - self.smooth.lost_since
+
+
+def hand_packet(meas, down_only):
+    if meas is None:
+        return None
+    out = [round(float(v), 5) for v in meas["pinch"]] + [round(meas["yaw"], 4), round(meas["gap"], 4)]
+    if meas.get("normal") is not None and not down_only:
+        out += [round(float(v), 4) for v in meas["normal"]] + [round(float(v), 4) for v in meas["axis"]]
+    return out
+
+
+def raw_packet(r):
+    """기록 중일 때 함께 보낼 손 21점 원본 (나중에 다른 방식으로 다시 풀 수 있게)."""
+    if r is None:
+        return {}
+    d = {"l2": [round(float(v), 1) for v in np.ravel(r["h1"]["img_px"])], "l3": [round(float(v), 4) for v in np.ravel(r["h1"]["world"])],
+         "l2b": [round(float(v), 1) for v in np.ravel(r["h2"]["img_px"])], "t3": [round(float(v), 4) for v in np.ravel(r["tab21"])],
+         "lb": r["h1"]["label"], "hr": [round(float(v), 5) for v in r["pinch"]] + [round(r["yaw"], 4), round(r["gap"], 4)]}
+    return d
+
+
+def start_arms(a):
+    """팔 쪽 프로그램을 켠다 (따로 켤 것 없음)."""
+    real = a.robot in ("agxbus", "sdk")
+    py = a.server_python or (ARM_PY if real and os.path.exists(ARM_PY) else sys.executable)
+    cmd = [py, "-u", os.path.join(HERE, "pair_server.py"), "--robot", a.robot, "--arm-gap", str(a.arm_gap), "--scene", a.scene,
+           "--can-left", a.can_left, "--can-right", a.can_right, "--out", a.out, "--parent", str(os.getpid()), "--arm-args", a.arm_args]
+    if a.robot == "sim" and not a.no_sim_viewer:
+        cmd.append("--sim-viewer")
+    cmd += shlex.split(a.server_args or "")
+    return subprocess.Popen(cmd, cwd=HERE)
+
+
+def main(argv=None):
+    a = parse(argv)
+    kin = PiperKin()
+    real = a.robot in ("agxbus", "sdk")
+    proc = start_arms(a)
+    arm_of = {"left": "right", "right": "left"} if a.swap else {"left": "left", "right": "right"}     # 손 → 팔
+    links = {s: Link(f"127.0.0.1:{PORTS[s]}") for s in SIDES}                                          # 팔마다
+    try:
+        run(a, kin, real, proc, arm_of, links)
+    finally:
+        for _ in range(5):                                   # 팔 쪽에 "끝" (팔 멈춤·기록 저장)
+            for s in SIDES:
+                links[s].send(hand=None, follow=0, rec=0, bye=1)
+            time.sleep(0.02)
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+        for lk in links.values():
+            lk.close()
+        cv2.destroyAllWindows()
+
+
+def run(a, kin, real, proc, arm_of, links):
+    grab = [CamGrabber(i, a.width, a.height, mjpg=True, fps=30, lock_focus_after=None if a.af else 3.0) for i in (a.cam, a.cam2)]
+    t_wait = time.monotonic()
+    while any(g.ok and g.latest() is None for g in grab) and time.monotonic() - t_wait < 5.0:
+        time.sleep(0.05)
+    for g, i in zip(grab, (a.cam, a.cam2)):
+        if not g.ok or g.latest() is None:
+            raise SystemExit(f"카메라 {i} 을 못 엶 (두 손은 카메라 두 대가 꼭 있어야 함. 번호: 리눅스는 보통 0 과 2)")
+    H, W = grab[0].latest().shape[:2]
+    if grab[1].latest().shape[:2] != (H, W):
+        raise SystemExit("두 카메라 크기가 다름")
+    print(f"[카메라] {a.cam} 과 {a.cam2}, {W}x{H}")
+    trackers = [HandTracker("right"), HandTracker("right")]
+    pool = ThreadPoolExecutor(max_workers=1)
+    c1, c2, src, trusted = load_calibs(W, H, a.cam, a.cam2)
+    calib = [c1, c2]
+    finders = [PaperFinder(a.hfov), PaperFinder(a.hfov)]
+    if c1 is not None:
+        print(f"[보정] {src} 불러옴" + (" (cam_check 로 확인한 것이라 다시 찾지 않음)" if trusted else " (켠 뒤 4초 동안 종이 자리를 다시 확인)"))
+        say_coverage(c1, c2)
+    recheck_until = time.monotonic() + 4.0 if c1 is not None and not trusted else None
+    warn_until = time.monotonic() + 8.0 if trusted else None  # 사람이 확인한 보정은 바꾸지 않고, 종이가 많이 다른 데 보이면 알리기만
+    moved_px = [0.0, 0.0]
+    grip_mode = a.grip
+    squeeze_by = dict(GRIP_SQUEEZE)
+    if a.squeeze is not None:
+        squeeze_by[grip_mode] = a.squeeze
+    squeeze = squeeze_by[grip_mode]
+    follow_grip = follow_yaw = True
+    pair = None
+    hs = {s: HandSide(a, s) for s in SIDES}                   # 손마다
+    rec_req, disc_n, home_n, nl_n, halt_n = False, 0, 0, 0, 0
+    seen_msg = {s: None for s in SIDES}
+    rec_mis = None
+    msg, msg_t = "", 0.0
+    win = "PiPER two arms"
+    cv2.namedWindow(win)
+    scale = DISP_H / H
+    t_prev, fps, t_start = time.monotonic(), 0.0, time.monotonic()
+    n_seen = [-1, -1]
+    frames, dets = [None, None], [None, None]
+    status_t = 0.0
+    if a.status:
+        os.makedirs(a.status, exist_ok=True)
+
+    def stop_all(text=None):
+        nonlocal msg, msg_t
+        for h in hs.values():
+            h.follow = False
+        if text:
+            msg, msg_t = text, time.monotonic()
+
+    while True:
+        t = time.monotonic()
+        # 새 사진이 올 때까지 (둘 다 최신으로). 30 ms 넘게 안 오면 그대로 돈다
+        t_lim = t + 0.04
+        while time.monotonic() < t_lim:
+            cur = [g.latest_with_time() for g in grab]
+            if cur[0][2] != n_seen[0]:
+                break
+            time.sleep(0.002)
+        t = time.monotonic()
+        fresh_ok = [cur[i][1] is not None and t - cur[i][1] < 0.3 for i in (0, 1)]
+        new = [cur[i][2] != n_seen[i] and cur[i][0] is not None for i in (0, 1)]
+        fut = None
+        if new[1]:
+            n_seen[1], frames[1] = cur[1][2], cur[1][0]
+            fut = pool.submit(trackers[1].detect, frames[1], cur[1][1] * 1000)
+        if new[0]:
+            n_seen[0], frames[0] = cur[0][2], cur[0][0]
+            dets[0] = trackers[0].detect(frames[0], cur[0][1] * 1000)
+        if fut is not None:
+            dets[1] = fut.result()
+        for i in (0, 1):
+            if not fresh_ok[i]:
+                dets[i] = None                                 # 사진이 0.3초 넘게 안 옴 (선이 빠짐): 옛 손을 쓰지 않음
+        t = time.monotonic()
+        dt, t_prev = t - t_prev, t
+        fps = 0.9 * fps + 0.1 / max(dt, 1e-3)
+        any_follow = any(h.follow for h in hs.values())
+        # ── 종이 보정 ──
+        for i in (0, 1):
+            if new[i] and (calib[i] is None or (recheck_until is not None and not any_follow)):
+                found = finders[i].feed(frames[i])
+                if found is not None:
+                    moved = None if calib[i] is None else float(np.max(np.linalg.norm(found - calib[i].img_pts, axis=1)))
+                    if moved is None or moved > 8.0:
+                        try:
+                            calib[i] = TableCalib(found, W, H, a.hfov)
+                        except RuntimeError:
+                            finders[i].reset()
+                            continue
+                        pair = None
+                        print(f"[보정] 카메라 {i + 1} 종이 찾음" + (f" (움직였음 {moved:.0f} px)" if moved else "")
+                              + f": 초점 {calib[i].f:.0f}px, 카메라 자리 {np.round(calib[i].cam_pos * 100).astype(int).tolist()} cm")
+                        msg, msg_t = f"camera {i + 1}: paper found", t
+                        if all(c is not None for c in calib):
+                            save_calibs(calib[0], calib[1], a)
+                            cov = say_coverage(*calib)
+                            if min(cov.values()) < 0.8:
+                                msg, msg_t = "cameras see only L %.0f%% R %.0f%% of hand space: move them back/up" % (cov["left"] * 100, cov["right"] * 100), t
+        if recheck_until is not None and t > recheck_until:
+            recheck_until = None
+        if warn_until is not None:
+            for i in (0, 1):
+                if new[i] and calib[i] is not None and moved_px[i] == 0.0:
+                    found = finders[i].feed(frames[i])
+                    if found is not None:
+                        moved_px[i] = max(0.1, float(np.max(np.linalg.norm(found - calib[i].img_pts, axis=1))))
+            if t > warn_until or any_follow:
+                warn_until = None
+                far = [i + 1 for i in (0, 1) if moved_px[i] > 25]
+                for f in finders:
+                    f.reset()
+                if far:
+                    print(f"[보정] 카메라 {far} 에서 종이가 저장된 자리와 다른 데 보입니다 ({', '.join(f'{v:.0f} px' for v in moved_px)})."
+                          " 카메라나 종이를 옮겼으면 C 로 다시 찾거나 cam_check.py 로 다시 맞추세요")
+                    msg, msg_t = "paper looks moved in camera " + ",".join(map(str, far)) + ": press C to find it again", t
+        ready = all(c is not None for c in calib)
+        if ready and pair is None:
+            pair = HandPair(calib[0], calib[1], grip_mode, a.max_err)
+            for h in hs.values():
+                h.smooth.reset()
+        # ── 두 손 재기 ──
+        got = {}
+        if ready and (new[0] or new[1]):
+            l1 = dets[0].get("all", []) if dets[0] else []
+            l2 = dets[1].get("all", []) if dets[1] else []
+            got = pair(l1, l2, t, locked=any_follow)
+            for s in SIDES:
+                hs[s].feed(t, got.get(s))
+        elif not all(fresh_ok):                                # 카메라가 멈췄으면 손도 없는 것으로 (옛 손 값을 계속 보내지 않게)
+            for s in SIDES:
+                hs[s].feed(t, None)
+        # ── 팔에서 온 소식 ──
+        st = {s: links[s].poll() for s in SIDES}
+        conn = {s: links[s].connected for s in SIDES}
+        for s in SIDES:                                        # s = 팔
+            if st[s] and st[s].get("msg_n") != seen_msg[s]:
+                if seen_msg[s] is not None and st[s].get("msg"):
+                    msg, msg_t = f"{s} arm: {st[s]['msg']}", t
+                seen_msg[s] = st[s].get("msg_n")
+        for hand in SIDES:
+            s, h = arm_of[hand], hs[hand]
+            if h.follow and h.lost_for(t) > LOST_S:
+                h.follow = False
+                msg, msg_t = f"{hand} hand lost > 1 s: {s} arm stopped (SPACE twice, or {'1' if hand == 'left' else '2'})", t
+            if conn[s] and st[s]:                              # 팔 쪽이 스스로 껐으면 여기도 끔
+                if bool(st[s].get("follow")) != h.follow:
+                    h.mismatch = h.mismatch or t
+                    if t - h.mismatch > 0.7:
+                        h.follow, h.mismatch = False, None
+                else:
+                    h.mismatch = None
+        if conn["left"] and st["left"]:
+            if bool(st["left"].get("rec")) != rec_req:
+                rec_mis = rec_mis or t
+                if t - rec_mis > 1.5:
+                    rec_req, rec_mis = False, None
+            else:
+                rec_mis = None
+        # ── 보내기 ──
+        for hand in SIDES:
+            s, h = arm_of[hand], hs[hand]
+            extra = raw_packet(h.raw) if (rec_req and h.raw is not None) else {}
+            if links[s].seq % 30 == 0 and ready:
+                extra["cal"] = {"table": calib[0].to_dict(), "table2": calib[1].to_dict(), "grip": grip_mode, "hand": hand, "solver": "stereo_pair"}
+            links[s].send(hand=hand_packet(h.meas, a.down_only), follow=int(h.follow and ready), rec=int(rec_req), grip=int(follow_grip),
+                          yawf=int(follow_yaw), sq=round(squeeze, 4), ygm=GRIP_YGM[grip_mode],
+                          ypref=round(math.radians(-60 if hand == "right" else 60), 4), disc=disc_n, home=home_n, nl=nl_n, halt=halt_n, bye=0,
+                          gm=int(grip_mode == "pinch"), src=(2 if h.raw is not None else 0), **extra)
+        # ── 그리기 ──
+        view = frames[0].copy() if frames[0] is not None else np.zeros((H, W, 3), np.uint8)
+        for hand in SIDES:
+            if hand in got:
+                draw_hand(view, got[hand]["h1"]["img_px"], COL[hand], tips=(4,) + GRIPS[grip_mode])
+        if calib[0] is not None:
+            c = calib[0].project(CORNERS_TABLE).astype(int)
+            cv2.polylines(view, [c], True, (255, 200, 0), 2)
+            cv2.drawMarker(view, tuple(calib[0].project([[0, 0, 0]])[0].astype(int)), (0, 200, 255), cv2.MARKER_CROSS, 24, 2)
+        elif finders[0].last is not None:
+            cv2.polylines(view, [np.round(finders[0].last).astype(np.int32)], True, (0, 0, 255), 2)
+        disp = cv2.resize(cv2.flip(view, 1), (int(W * scale), DISP_H))
+        for hand in SIDES:                                     # 손 이름표 (거울로 뒤집은 뒤라 글자가 바로 보임)
+            if hand in got:
+                p = np.asarray(got[hand]["h1"]["img_px"])[0]
+                x, y = int((W - 1 - p[0]) * scale), int(p[1] * scale)
+                cv2.putText(disp, hand.upper() + ("*" if hs[hand].follow else ""), (max(0, x - 25), min(DISP_H - 6, y + 22)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, COL[hand], 2)
+        if frames[1] is not None:
+            v2 = frames[1].copy()
+            for hand in SIDES:
+                if hand in got:
+                    draw_hand(v2, got[hand]["h2"]["img_px"], COL[hand], tips=(4,) + GRIPS[grip_mode])
+            if calib[1] is not None:
+                cv2.polylines(v2, [calib[1].project(CORNERS_TABLE).astype(np.int32)], True, (255, 200, 0), 4)
+            elif finders[1].last is not None:
+                cv2.polylines(v2, [np.round(finders[1].last).astype(np.int32)], True, (0, 0, 255), 4)
+            iw = disp.shape[1] // 3
+            ih = int(iw * H / W)
+            y0, x0 = DISP_H - ih - 6, disp.shape[1] - iw - 6
+            disp[y0:y0 + ih, x0:x0 + iw] = cv2.resize(cv2.flip(v2, 1), (iw, ih))
+            cv2.rectangle(disp, (x0 - 1, y0 - 1), (x0 + iw, y0 + ih), (255, 255, 255), 1)
+        lines = []
+        if not ready:
+            miss = [str(i + 1) for i in (0, 1) if calib[i] is None]
+            lines = ["looking for the paper in camera " + " and ".join(miss) + " ... keep hands and things off it",
+                     "(not found? run cam_check.py and click the corners)"]
+        else:
+            for hand in SIDES:
+                m = hs[hand].meas
+                if m is None:
+                    lines.append(f"{hand.upper():5s} hand not found" + (f" ({pair.why})" if pair.why and hand not in got else ""))
+                else:
+                    p = m["pinch"] * 100
+                    lines.append(f"{hand.upper():5s} x {p[0]:+5.1f} y {p[1]:+5.1f} z {p[2]:4.1f} cm  grip {m['gap'] * 1000:3.0f} mm  err {pair.err[hand] or 0:.0f} px")
+            if all(hs[s].meas is not None for s in SIDES):
+                d_h = float(np.linalg.norm(hs["left"].meas["pinch"] - hs["right"].meas["pinch"]))
+                txt = f"hands apart {d_h * 100:.0f} cm"
+                if all(conn[s] and st[s] for s in SIDES):
+                    tips = {s: kin.fk(np.array(st[s]["q"], float))[0] + np.array([0, (1 if s == "left" else -1) * st[s].get("gap", a.arm_gap) / 2, 0]) for s in SIDES}
+                    txt += f", grippers apart {np.linalg.norm(tips['left'] - tips['right']) * 100:.0f} cm (same is easiest)"
+                lines.append(txt)
+            lines.append(f"{fps:4.1f} fps  SPACE both  1 left  2 right  R rec  B start pose  TAB {GRIP_NAME[grip_mode]}")
+            lines.append(f"G grip:{'on' if follow_grip else 'off'} Y yaw:{'on' if follow_yaw else 'off'} [ ] squeeze {squeeze * 1000:.0f}mm  X delete  N new layout  C paper  Q quit")
+        if msg and t - msg_t < 6:
+            lines.append(msg)
+        for i, s_ in enumerate(lines):
+            cv2.putText(disp, s_, (10, 24 + 22 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 0, 0), 3)
+            cv2.putText(disp, s_, (10, 24 + 22 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (255, 255, 255), 1)
+        hand_of = {v: k for k, v in arm_of.items()}
+        states = {}
+        for s in SIDES:
+            if conn[s] and st[s]:
+                states[s] = {"q": st[s]["q"], "tgt": st[s]["tgt"], "w": st[s].get("w"), "follow": bool(st[s].get("follow")),
+                             "hand": hs[hand_of[s]].meas is not None}
+        alive = proc.poll() is None
+        dist = st["left"].get("dist") if conn["left"] and st["left"] else None
+        ex = []
+        if not alive:
+            ex = ["!arm program stopped - see the terminal", "!press Q and start again"]
+        elif not all(conn.values()):
+            ex = ["starting the arms..." + (" (press Enter in the terminal)" if real else "")]
+        else:
+            ex = [("!REAL ARMS" if real else "sim arms (MuJoCo, not real)" if a.robot == "sim" else "preview arms"),
+                  ("recording both arms" if st["left"].get("rec") else f"saved {st['left'].get('eps', 0)}")]
+            if st["left"].get("arm_contact"):
+                ex.append(f"!arms touched {st['left']['arm_contact']} times")
+        panel = pair_panel(kin, states, a.arm_gap, dist, bool(st["left"] and st["left"].get("rec")), ex)
+        board = np.hstack([disp, panel])
+        cv2.imshow(win, board)
+        if a.status and t - status_t > 0.25:
+            status_t = t
+            with open(os.path.join(a.status, "status.tmp"), "w") as f:
+                json.dump({"fps": round(fps, 1), "ready": ready, "conn": conn, "got": {s: (np.round(hs[s].meas["pinch"] * 100, 1).tolist() if hs[s].meas else None) for s in SIDES},
+                           "follow": {s: hs[s].follow for s in SIDES}, "dist": dist, "rate": {s: (st[s] or {}).get("rate") for s in SIDES},
+                           "msg": msg if t - msg_t < 6 else "", "why": pair.why if pair else ""}, f)
+            os.replace(os.path.join(a.status, "status.tmp"), os.path.join(a.status, "status.json"))
+            cv2.imwrite(os.path.join(a.status, "view.tmp.jpg"), board)
+            os.replace(os.path.join(a.status, "view.tmp.jpg"), os.path.join(a.status, "view.jpg"))
+        # ── 키 ──
+        key = cv2.waitKey(1) & 0xFF
+        if key in (ord("q"), 27) or (not alive and t - t_start > 60):
+            break
+        try:
+            if t - t_start > 2 and cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) < 1:
+                break                                          # 창을 마우스로 닫음
+        except cv2.error:
+            break
+        if a.run_seconds is not None and t - t_start > a.run_seconds:
+            break
+        if key == ord(" "):
+            if any_follow:
+                stop_all("both arms stopped")
+            elif any(conn[s] and st[s].get("homing") for s in SIDES):
+                halt_n += 1                                    # 처음 자세로 가는 중이면 그 자리에 멈춤 (손이 안 보여도 됨)
+                stop_all("start pose move stopped (SPACE again to follow)")
+            elif ready:
+                on = [s for s in SIDES if hs[s].meas is not None and conn[arm_of[s]]]
+                for s in on:
+                    hs[s].follow = True
+                    hs[s].smooth.reset()
+                if len(on) == 2:
+                    msg, msg_t = "both arms follow", t
+                else:
+                    msg, msg_t = ("only the " + on[0] + " hand is seen: only that arm follows" if on else "no hand seen: show both hands"), t
+        elif key in (ord("1"), ord("2")):
+            hand = "left" if key == ord("1") else "right"
+            h = hs[hand]
+            if h.follow:
+                h.follow = False
+            elif ready and h.meas is not None:
+                h.follow = True
+                h.smooth.reset()
+            else:
+                msg, msg_t = f"{hand} hand not seen", t
+        elif key == ord("r"):
+            rec_req = not rec_req
+        elif key == ord("x"):
+            disc_n += 1
+        elif key == ord("b"):
+            stop_all("both arms going to start pose (SPACE stops)")
+            home_n += 1
+        elif key == ord("n"):
+            nl_n += 1
+        elif key == ord("g"):
+            follow_grip = not follow_grip
+        elif key == ord("y"):
+            follow_yaw = not follow_yaw
+        elif key == ord("["):
+            squeeze = max(0.0, squeeze - 0.005)
+        elif key == ord("]"):
+            squeeze = min(0.05, squeeze + 0.005)
+        elif key in GRIP_KEYS:
+            squeeze_by[grip_mode] = squeeze
+            grip_mode = "pinch" if grip_mode == "whole" else "whole"
+            squeeze = squeeze_by[grip_mode]
+            if pair is not None:
+                pair.tips = GRIPS[grip_mode]
+            for h in hs.values():
+                h.smooth.reset()
+            stop_all(f"hand: {GRIP_NAME[grip_mode]}" + ("  (stopped - SPACE to resume)" if any_follow else ""))
+        elif key == ord("c"):
+            stop_all("looking for the paper again")
+            calib = [None, None]
+            for f in finders:
+                f.reset()
+            pair = None
+            recheck_until = None
+    pool.shutdown(wait=False)
+    for tr in trackers:
+        tr.close()
+    for g in grab:
+        g.close()
+
+
+if __name__ == "__main__":
+    main()

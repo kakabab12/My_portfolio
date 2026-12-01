@@ -1,0 +1,168 @@
+"""카메라 두 대 화면의 손 두 개까지 → 왼손·오른손의 책상 좌표 (2026-12-01, 팔 2대).
+
+화면마다 손이 0~2개 보인다. 어느 화면의 어느 손이 같은 손인지, 그 손이 왼손인지 오른손인지를 정한다.
+MediaPipe 의 '왼손·오른손' 표시는 옆에서 보는 카메라에서 자주 틀려서(11/18) 쓰지 않는다. 대신
+  1) 짝짓기: 두 화면 손의 모든 짝을 삼각측량한다. 잘못 짝지으면 화면 어긋남은 작아도 손이 말이 안 되게 커지거나 먼 데 생기므로
+     손 크기(손목 → 가운데 손가락 뿌리 6.8~14 cm, 쓰다 보면 이 사람 손 크기를 익혀 더 좁게)와 자리(책상 둘레)로 거른다.
+     12/1 확인: 11/18 실제 기록(한 손 조종)에서 잘못 짝지은 장면은 이 길이가 1.1 m 안팎이었고, 맞은 장면은 8~12 cm 였다.
+  2) 이어 보기: 0.5초 안에 보던 손이면 가장 가까운 자리의 손을 같은 손으로 본다 (한 장면에 15 cm 넘게 옮긴 것은 다른 손).
+  3) 새로 보일 때: 손가락이 굽는 쪽과 엄지 자리로 3D 손이 왼손인지 오른손인지 본다 (chirality). 12/1 확인: 11/18 실제 오른손 240장
+     가운데 98.3% 가 맞았고, 이어서 투표하면 100%. 두 손이 다 새로 보이면 왼쪽(책상 +y)에 있는 손이 왼손이라는 것도 같이 본다.
+따라가는 중에는 왼손·오른손을 절대 바꾸지 않는다 (팔이 갑자기 상대 자리로 가지 않게). 손이 엇갈려도 이어 보기로 구분한다.
+"""
+import itertools
+
+import numpy as np
+
+from geometry import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, THUMB_TIP, WRIST, StereoHand, hand_summary
+
+SIDES = ("left", "right")
+SIGN = {"left": -1.0, "right": 1.0}            # geometry.palm_normal 의 부호 (오른손 +1)
+PALM_LEN = (0.068, 0.14)                       # 손목 → 가운데 손가락 뿌리 (m). 12/1: 카메라마다 다른 손을 본 '가짜 손'은 5~6.6 cm, 진짜는 7.8~10.8 cm
+PALM_LEARN = 40                                # 이만큼 본 뒤에는 이 사람 손 크기(가운데 값)의 0.78~1.28 배만 받음
+VOLUME = ((-0.9, 0.9), (-1.0, 1.0), (-0.12, 0.9))   # 책상 좌표 x, y, z (m)
+MAX_JUMP = 0.15                                # 이어 보던 손이 한 장면에 이보다 멀리 가면 다른 손
+MIN_APART = 0.06                               # 두 손 집기점이 이보다 가까우면 같은 손을 두 번 본 것
+KEEP_S = 0.5                                   # 이 시간 안에 보던 손만 이어 봄
+MISS_COST = 3.0                                # 손 하나를 못 찾은 것으로 볼 때 값
+TIPS4 = (8, 12, 16, 20)
+MCPS = (5, 9, 13, 17)
+
+
+def chirality(X):
+    """3D 손 21점 → 오른손이면 +1, 왼손이면 −1 쪽 (−1~1). 손가락이 굽는 쪽과 엄지가 있는 쪽이 손바닥 쪽이라는 것을 쓴다."""
+    w = X[WRIST]
+    n = np.cross(X[INDEX_MCP] - w, X[PINKY_MCP] - w)
+    k = float(np.linalg.norm(n))
+    if k < 1e-9:
+        return 0.0
+    n = n / k
+    v = X[list(TIPS4)].mean(0) - X[list(MCPS)].mean(0)
+    curl = float(v @ n) / max(float(np.linalg.norm(v)), 1e-6)
+    thumb = float((X[THUMB_TIP] - X[[0, 5, 9, 13, 17]].mean(0)) @ n) / 0.06
+    return float(np.clip(2 * curl + thumb, -1.0, 1.0))
+
+
+def dedupe(hands):
+    """한 화면에서 같은 손을 두 번 찾은 것 빼기 (손 크기의 1/4 안에 겹침 → 점수 낮은 쪽)."""
+    out = []
+    for h in sorted(hands, key=lambda h_: -float(h_.get("score", 0.0))):
+        p = np.asarray(h["img_px"])
+        size = max(float(np.linalg.norm(p.max(0) - p.min(0))), 1.0)
+        if all(float(np.mean(np.linalg.norm(p - np.asarray(o["img_px"]), axis=1))) > 0.25 * size for o in out):
+            out.append(h)
+    return out[:2]
+
+
+class HandPair:
+    def __init__(self, calib1, calib2, grip="whole", max_err_px=25.0):
+        self.calibs = (calib1, calib2)
+        self.stereo = StereoHand(calib1, calib2, grip, max_err_px)
+        self.last = {s: None for s in SIDES}           # {pinch, t}
+        self.vote = {s: 0.0 for s in SIDES}            # 이 손이 자기 쪽 손이라는 표 (+ 맞음, − 반대쪽 손 같음)
+        self.err = {s: None for s in SIDES}
+        self.why = ""
+        self.palms = []                                # 이 사람 손 길이 (두 손이 같이 잘 보인 장면에서 모음)
+        self.palm_ref = None
+
+    @property
+    def tips(self):
+        return self.stereo.tips
+
+    @tips.setter
+    def tips(self, v):
+        self.stereo.tips = list(v)
+
+    def reset(self):
+        self.last = {s: None for s in SIDES}
+        self.vote = {s: 0.0 for s in SIDES}
+
+    def _candidates(self, hands1, hands2):
+        out, reasons = [], []
+        for i, h1 in enumerate(hands1):
+            for j, h2 in enumerate(hands2):
+                r = self.stereo(h1["img_px"], h2["img_px"])
+                if r is None:
+                    reasons.append("err %.0f px" % self.stereo.last_err if np.isfinite(self.stereo.last_err) else "err inf")
+                    continue
+                X = r["tab21"]
+                ln = float(np.linalg.norm(X[MIDDLE_MCP] - X[WRIST]))
+                lo_, hi_ = PALM_LEN if self.palm_ref is None else (max(PALM_LEN[0] * 0.9, 0.78 * self.palm_ref), min(PALM_LEN[1], 1.28 * self.palm_ref))
+                if not (lo_ < ln < hi_):
+                    reasons.append("palm %.0f cm" % (ln * 100))
+                    continue
+                if not all(lo < v < hi for v, (lo, hi) in zip(r["pinch"], VOLUME)):
+                    reasons.append("out of desk")
+                    continue
+                out.append({"i": i, "j": j, "X": X, "err": float(r["err_px"]), "pinch": r["pinch"], "palm_len": ln,
+                            "chi": chirality(X), "h1": h1, "h2": h2})
+        self.why = ", ".join(reasons[:3])
+        return out
+
+    def _cost(self, c, side, t, fresh):
+        cost = c["err"] / 12.0 + ((c["palm_len"] - (self.palm_ref or 0.095)) / 0.03) ** 2 * 0.3
+        last = self.last[side]
+        if fresh[side]:
+            d = float(np.linalg.norm(c["pinch"] - last["pinch"]))
+            lim = MAX_JUMP + 1.0 * min(t - last["t"], 0.3)       # 조금 못 본 사이 움직였을 수 있음
+            if d > lim:
+                return None
+            cost += (d / 0.06) ** 2
+        else:
+            cost += 1.5 * (1.0 - SIGN[side] * c["chi"])          # 0 (확실히 이쪽 손) ~ 3 (확실히 반대 손)
+        return cost
+
+    def __call__(self, hands1, hands2, t, locked=False):
+        """hands1, hands2: 화면마다 HandTracker 의 'all'. locked: 따라가는 중 (왼손·오른손을 바꾸지 않음).
+        돌려줌 {side: 측정 dict(pinch, yaw, gap, normal, axis, tab21, err_px, chi, h1, h2)} — 못 찾은 손은 없음."""
+        cands = self._candidates(dedupe(hands1 or []), dedupe(hands2 or []))
+        fresh = {s: self.last[s] is not None and t - self.last[s]["t"] < KEEP_S for s in SIDES}
+        best, best_cost = {}, None
+        options = [{}]
+        options += [{s: c} for c in cands for s in SIDES]
+        for a, b in itertools.permutations(cands, 2):
+            if a["i"] != b["i"] and a["j"] != b["j"] and float(np.linalg.norm(a["pinch"] - b["pinch"])) > MIN_APART:
+                options.append({"left": a, "right": b})
+        for op in options:
+            cost, ok = MISS_COST * (2 - len(op)), True
+            for s, c in op.items():
+                k = self._cost(c, s, t, fresh)
+                if k is None:
+                    ok = False
+                    break
+                cost += k
+            if not ok:
+                continue
+            if len(op) == 2 and not (fresh["left"] and fresh["right"]):
+                if op["left"]["pinch"][1] < op["right"]["pinch"][1]:      # 새로 보일 때: 왼쪽에 있는 손이 왼손
+                    cost += 2.0
+            if len(op) == 1:
+                s, c = next(iter(op.items()))
+                o = "right" if s == "left" else "left"
+                # 한 손만 보이는데 그 손이 상대 쪽에서 방금 보던 손 자리라면, 상대 손이 맞다
+                if fresh[o] and not fresh[s] and float(np.linalg.norm(c["pinch"] - self.last[o]["pinch"])) < MAX_JUMP:
+                    cost += 4.0
+                if not fresh[s] and SIGN[s] * c["chi"] < -0.3 and not (fresh["left"] or fresh["right"]):
+                    cost += 2.0
+            if best_cost is None or cost < best_cost:
+                best, best_cost = op, cost
+        out = {}
+        for s, c in best.items():
+            r = hand_summary(c["X"], self.stereo.tips, SIGN[s])
+            r.update(tab21=c["X"], err_px=c["err"], chi=c["chi"], h1=c["h1"], h2=c["h2"], palm_len=c["palm_len"])
+            out[s] = r
+            self.vote[s] = 0.95 * self.vote[s] + 0.05 * SIGN[s] * c["chi"]
+            self.last[s] = {"pinch": r["pinch"].copy(), "t": t}
+            self.err[s] = c["err"]
+        # 두 손이 같이 보였고 길이가 비슷하면 이 사람 손 크기로 익힌다 (짝을 잘못 지은 장면은 두 손 길이가 크게 다름)
+        if len(out) == 2 and self.palm_ref is None:
+            a, b = out["left"]["palm_len"], out["right"]["palm_len"]
+            if abs(a - b) < 0.15 * max(a, b) and max(out[s]["err_px"] for s in SIDES) < 15:
+                self.palms += [a, b]
+                if len(self.palms) >= PALM_LEARN:
+                    self.palm_ref = float(np.median(self.palms))
+        # 왼손·오른손이 뒤바뀐 채 잡혔으면 (두 손 다 오래 반대로 보임) 바꾼다 — 따라가는 중에는 절대 안 함
+        if not locked and len(out) == 2 and self.vote["left"] < -0.35 and self.vote["right"] < -0.35:
+            self.reset()
+            return {}
+        return out
