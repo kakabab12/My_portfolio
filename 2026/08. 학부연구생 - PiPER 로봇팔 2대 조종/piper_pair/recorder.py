@@ -107,9 +107,14 @@ class CamGrabber:
     mjpg: MJPG·초당 fps 장을 청함 (ABKO APC930 은 압축 안 하면 1280x720 에서 초당 10장).
     lock_focus_after: 켠 뒤 이 초가 지나면 자동 초점을 끈다 (초점이 움직이면 초점거리도 조금 바뀌어 삼각측량이 틀어짐)."""
 
-    def __init__(self, index, width=640, height=480, mjpg=False, fps=None, lock_focus_after=None):
+    def __init__(self, index, width=640, height=480, mjpg=False, fps=None, lock_focus_after=None, focus=None, auto_bright=False):
         import threading
         self.cap = cv2.VideoCapture(index)
+        self.bright = None                  # 12/3: 손 카메라는 흰 종이가 날아가지 않게 밝기 자동 (intrinsics.AutoBright)
+        if auto_bright:
+            import intrinsics
+            self.bright = intrinsics.AutoBright(self.cap, index)
+        self.focus = focus                  # 12/3: 렌즈 보정 때 쓴 초점 위치 (intrinsics.json). 있으면 자동 초점을 끄고 이 값으로
         if mjpg:
             self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
@@ -132,8 +137,14 @@ class CamGrabber:
             if ok:
                 with self.lock:
                     self.frame, self.t, self.n = f, time.monotonic(), self.n + 1
+                if self.bright is not None:
+                    self.bright(f)
             else:
                 time.sleep(0.01)
+            if self.focus is not None:                              # 읽는 쓰레드에서 바꿔야 안전
+                self.cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
+                self.cap.set(cv2.CAP_PROP_FOCUS, float(self.focus))
+                self.focus, self.lock_focus_after = None, None
             if self.lock_focus_after is not None and time.monotonic() - t0 > self.lock_focus_after:
                 self.cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)            # 읽는 쓰레드에서 바꿔야 안전
                 self.lock_focus_after = None

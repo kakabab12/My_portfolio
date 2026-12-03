@@ -49,6 +49,7 @@ class PairCam:
         self.world, self.name, self.ok = world, name, True
 
     def latest_with_time(self):
+        self.world.cam_want = time.monotonic()                 # 12/1: 기록할 때만 제 박자로 그린다 (아니면 초당 5장)
         with self.world.cam_lock:
             f = self.world.frames.get(self.name)
         return f if f is not None else (np.zeros((self.world.cam_h, self.world.cam_w, 3), np.uint8), time.monotonic(), -1)
@@ -166,8 +167,10 @@ class SimPair:
         self.cam_names = [c for c in cams if c]
         self.cam_hz, self.realtime = float(cam_hz), float(realtime)
         self.want_viewer, self.viewer = viewer, None
+        self.cam_want = -1e9
         self._new_layout, self._stop = False, False
         self.steps, self.lag_max = 0, 0.0
+        self.view_t, self.step_gap = [], []                   # 12/2: 창을 새로 그린 때, 물리 한 번 돌린 사이 (끊김 재기)
         self.arm_contact_steps = 0                        # 두 팔이 서로 닿은 걸음 수 (0 이어야 함)
         self.arms = {s: PairArm(self, s) for s in SIDES}
         self._geom_side = np.zeros(self.model.ngeom, np.int8)
@@ -330,6 +333,9 @@ class SimPair:
             n = int(due / dt)
             if n > 0:
                 n = min(n, 50)
+                self.step_gap.append(now)
+                if len(self.step_gap) > 20000:
+                    del self.step_gap[:10000]
                 with self.lock:
                     if self._new_layout:
                         self._apply_new_layout()
@@ -347,19 +353,35 @@ class SimPair:
                     t_wall0 += lag / self.realtime
             if self.cam_names and now >= next_cam:
                 self._render_cams(renderers, vopt)
-                next_cam = now + 1.0 / self.cam_hz
+                next_cam = now + 1.0 / (self.cam_hz if now - self.cam_want < 0.5 else min(5.0, self.cam_hz))
+            elif self.cam_names and now - self.cam_want < 0.5 and next_cam - now > 1.0 / self.cam_hz:
+                next_cam = now                                 # 방금 기록을 시작함: 바로 그린다
             if self.viewer is not None and now >= next_view:
                 if not self.viewer.is_running():
                     self.viewer = None
                 else:
                     with self.lock:
                         self.viewer.sync()
+                    self.view_t.append(time.monotonic())
+                    if len(self.view_t) > 20000:
+                        del self.view_t[:10000]
                 next_view = now + 1 / 30
             time.sleep(0.001)
         if self.viewer is not None:
             self.viewer.close()
             self.viewer = None
         self._renderers = renderers                       # 프로그램이 끝날 때까지 붙잡아 둠 (닫는 순서 때문에 코어 덤프, 11/30)
+
+    def smooth_report(self, since=0.0):
+        """창 그리기·물리 박자가 끊긴 정도 (12/2). 돌려줌 글 한 줄."""
+        out = []
+        for name, ts in (("창", self.view_t), ("물리", self.step_gap)):
+            t = np.array([x for x in ts if x >= since])
+            if len(t) < 10:
+                continue
+            d = np.diff(t) * 1000
+            out.append("%s 초당 %.0f번, 100 ms 넘게 멈춤 %d번, 가장 긴 멈춤 %.0f ms" % (name, len(d) / (t[-1] - t[0]), int((d > 100).sum()), d.max()))
+        return " / ".join(out)
 
     def _key(self, keycode):
         if keycode in (ord("N"), ord("n")):

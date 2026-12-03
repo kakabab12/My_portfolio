@@ -139,9 +139,31 @@ def order_paper(q, w, h, hfov=None, f_range=(0.53, 1.15)):
     return best
 
 
-def find_paper(bgr, hfov=None):
-    """한 장면에서 A4 종이 → (모서리 4×2 원본 px, CORNERS_TABLE 순서), TableCalib) 또는 None."""
+def find_paper(bgr, hfov=None, intr=None):
+    """한 장면에서 A4 종이 → (모서리 4×2 원본 px, CORNERS_TABLE 순서), TableCalib) 또는 None.
+    12/3: ArUco 보정 종이(markers.py)가 보이면 그것을 먼저 쓴다. 마커 3~4개의 모서리 12~16점으로 종이 평면을 풀어
+    A4 네 모서리가 화면 어디에 오는지 낸다 (손·물건이 종이 가장자리를 가려도 되고, 모서리 순서를 짐작하지 않음)."""
     h, w = bgr.shape[:2]
+    K, dist = intr if intr else (None, None)
+    try:
+        import markers
+        fd = markers.detect(bgr)
+        # 12/3: 들뜬 모서리·반사로 한 마커만 틀리면 그 마커를 빼고 나머지로 (best_markers). 렌즈 값이 있으면 휨을 편 점으로 재고,
+        # 마커 2개(점 8개)로도 자세를 푼다. 남은 어긋남 3 px: 실제 종이에서 좋은 마커 셋이 2.2~2.6 px (조금 휜 종이·밝기)
+        need, tol = (2, 3.0) if K is not None else (3, 2.0)
+        sub, err = markers.best_markers(fd, need, tol, K, dist)
+        pc, _ = markers.paper_corners(sub, need, K, dist)
+        if pc is not None and err <= tol:
+            if K is not None:                                             # 렌즈 값이 있으면 마커 점 8~16개로 바로 자세를 푼다
+                T, U = markers.point_pairs(sub)
+                c = TableCalib(pc, w, h, K=K, dist=dist, obj_pts=T, obj_img=U)
+                c.markers_used = sorted(sub)
+                return c.img_pts, c
+            c = TableCalib(pc, w, h, hfov)
+            c.markers_used = sorted(sub)
+            return pc, c
+    except (ImportError, RuntimeError, cv2.error):
+        pass
     best = None
     for q, pts in _quads(bgr):
         r = _refine(q, pts)
@@ -154,14 +176,21 @@ def find_paper(bgr, hfov=None):
         area = cv2.contourArea(r.astype(np.float32))
         if best is None or area > best[2]:
             best = (o[0], o[1], area)
-    return None if best is None else (best[0], best[1])
+    if best is None:
+        return None
+    if K is not None:
+        try:
+            return best[0], TableCalib(best[0], w, h, K=K, dist=dist)
+        except RuntimeError:
+            return None
+    return best[0], best[1]
 
 
 class PaperFinder:
     """장면마다 넣으면, 같은 자리(모서리 tol_px 안)에 need 번 연달아 보였을 때 그 가운데값 모서리를 내준다."""
 
-    def __init__(self, hfov=None, need=8, tol_px=3.0, every=2):
-        self.hfov, self.need, self.tol, self.every = hfov, need, tol_px, every
+    def __init__(self, hfov=None, need=8, tol_px=3.0, every=2, intr=None):
+        self.hfov, self.need, self.tol, self.every, self.intr = hfov, need, tol_px, every, intr
         self.n, self.hist, self.last = 0, [], None
 
     def reset(self):
@@ -171,7 +200,7 @@ class PaperFinder:
         self.n += 1
         if self.n % self.every:
             return None
-        r = find_paper(bgr, self.hfov)
+        r = find_paper(bgr, self.hfov, self.intr)
         if r is None:
             self.hist = []
             self.last = None

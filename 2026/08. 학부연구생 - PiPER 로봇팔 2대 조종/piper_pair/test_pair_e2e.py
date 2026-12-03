@@ -5,8 +5,10 @@ MuJoCo 로 살색 손 두 개를 그려 두 카메라 영상으로 만들고 (Me
 그린 손이라 손가락 오므리기(그리퍼)는 여기서 시험하지 않는다 (MediaPipe 가 쥔 모양의 그린 손은 못 찾음 → fake_pair.py 에서 시험).
 """
 import glob
+import json
 import math
 import os
+import pickle
 import shutil
 import sys
 import tempfile
@@ -162,11 +164,18 @@ def main():
             if name not in shots and now >= t:
                 shots[name] = img.copy()
         real_show(win, img)
-    tp.CamGrabber, tp.load_calibs = FakeGrab, lambda *a: (cams[0], cams[1], "시험", True)
+    one = os.environ.get("E2E_ONE") == "1"                    # 1 이면 손 찾기를 한 프로그램 안에서 (--one-process)
+    tp.load_calibs = lambda *a: (cams[0], cams[1], "시험", True)
+    if one:
+        tp.CamGrabber = FakeGrab
     cv2.waitKey, cv2.imshow = wait_key, show
+    vpath = os.path.join(out, "video.pkl")
+    with open(vpath, "wb") as f:
+        pickle.dump([[b.tobytes() for b in fr] for fr in FakeGrab.video], f)
     FakeGrab.t0 = time.monotonic()
     status = os.path.join(out, "status")
     args = ["--out", out, "--no-sim-viewer", "--arm-args", "--lift 0 --max-speed 0.5 --joint-rate 2.0 --rot-rate 90", "--status", status] + sys.argv[1:]
+    args += ["--one-process"] if one else ["--fake-video", json.dumps({"path": vpath, "fps": FPS, "t0": FakeGrab.t0, "lead": LEAD})]
     try:
         tp.main(args)
     finally:

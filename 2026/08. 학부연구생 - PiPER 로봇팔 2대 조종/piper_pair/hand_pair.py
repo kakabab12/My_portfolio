@@ -14,7 +14,7 @@ import itertools
 
 import numpy as np
 
-from geometry import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, THUMB_TIP, WRIST, StereoHand, hand_summary
+from geometry import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, THUMB_TIP, WRIST, StereoHand, backproject_height, hand_summary
 
 SIDES = ("left", "right")
 SIGN = {"left": -1.0, "right": 1.0}            # geometry.palm_normal 의 부호 (오른손 +1)
@@ -62,6 +62,7 @@ class HandPair:
         self.vote = {s: 0.0 for s in SIDES}            # 이 손이 자기 쪽 손이라는 표 (+ 맞음, − 반대쪽 손 같음)
         self.err = {s: None for s in SIDES}
         self.why = ""
+        self.only = {}                                 # 12/2: 못 찾은 손이 한 카메라에만 보이면 {손: 카메라 번호 1·2}
         self.palms = []                                # 이 사람 손 길이 (두 손이 같이 잘 보인 장면에서 모음)
         self.palm_ref = None
 
@@ -112,10 +113,27 @@ class HandPair:
             cost += 1.5 * (1.0 - SIGN[side] * c["chi"])          # 0 (확실히 이쪽 손) ~ 3 (확실히 반대 손)
         return cost
 
+    def _only(self, out, best, hands1, hands2):
+        """못 찾은 손이 한 카메라에만 보이는지 (12/2, 화면 알림용. 그 손으로 팔을 움직이지는 않음).
+        한 카메라만으로 잰 자리는 0.2초만 지나도 3 cm, 0.6초면 6~7 cm 틀려서 (11/18 실제 기록) 팔에 쓰지 않는다.
+        짝을 못 지은 손의 집기점 광선이 책상 위 10 cm 높이와 만나는 곳이 왼쪽(+y)이면 왼손으로 본다."""
+        self.only = {}
+        for k, (hl, used) in enumerate(((hands1, {c["i"] for c in best.values()}), (hands2, {c["j"] for c in best.values()}))):
+            for i, h in enumerate(hl):
+                if i in used:
+                    continue
+                p = np.asarray(h["img_px"], np.float64)
+                q = backproject_height(self.calibs[k], [0.5 * (p[THUMB_TIP] + p[list(self.stereo.tips)].mean(0))], [0.10])[0]
+                if np.all(np.isfinite(q)):
+                    s = "left" if q[1] > 0 else "right"
+                    if s not in out:
+                        self.only[s] = k + 1
+
     def __call__(self, hands1, hands2, t, locked=False):
         """hands1, hands2: 화면마다 HandTracker 의 'all'. locked: 따라가는 중 (왼손·오른손을 바꾸지 않음).
         돌려줌 {side: 측정 dict(pinch, yaw, gap, normal, axis, tab21, err_px, chi, h1, h2)} — 못 찾은 손은 없음."""
-        cands = self._candidates(dedupe(hands1 or []), dedupe(hands2 or []))
+        hands1, hands2 = dedupe(hands1 or []), dedupe(hands2 or [])
+        cands = self._candidates(hands1, hands2)
         fresh = {s: self.last[s] is not None and t - self.last[s]["t"] < KEEP_S for s in SIDES}
         best, best_cost = {}, None
         options = [{}]
@@ -154,6 +172,7 @@ class HandPair:
             self.vote[s] = 0.95 * self.vote[s] + 0.05 * SIGN[s] * c["chi"]
             self.last[s] = {"pinch": r["pinch"].copy(), "t": t}
             self.err[s] = c["err"]
+        self._only(out, best, hands1, hands2)
         # 두 손이 같이 보였고 길이가 비슷하면 이 사람 손 크기로 익힌다 (짝을 잘못 지은 장면은 두 손 길이가 크게 다름)
         if len(out) == 2 and self.palm_ref is None:
             a, b = out["left"]["palm_len"], out["right"]["palm_len"]

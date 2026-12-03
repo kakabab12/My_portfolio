@@ -377,6 +377,7 @@ def main(argv=None):
     print(f"[끝] 기록 {len(rec.base.saved)}개" + (f" → {rec.base.dir}" if rec.base.saved else ""))
     if world is not None:
         print("[끝] 두 팔이 서로 닿은 적: %s, 다가가지 않게 막은 박자 %d" % ("없음" if world.arm_contact_steps == 0 else f"{world.arm_contact_steps} 번", pg.blocks))
+        print("[끝] 시뮬 끊김: " + world.smooth_report(t0 + 5.0))
         world.close()
     sys.stdout.flush()
     sys.stderr.flush()

@@ -101,41 +101,84 @@ def estimate_focal(img_pts, w, h):
 
 
 class TableCalib:
-    """종이 네 모서리 화면 좌표 → 카메라 내부값 K 와 카메라 자세 (책상 → 카메라)."""
+    """종이 네 모서리 화면 좌표 → 카메라 내부값 K 와 카메라 자세 (책상 → 카메라).
 
-    def __init__(self, img_pts, w, h, hfov=None):
+    12/3: 렌즈 보정(intrinsics.py, 마커 종이를 여러 각도로 찍어 cv2.calibrateCamera)이 있으면 K 와 렌즈 휨(dist)을 받는다.
+    종이 한 장만으로 초점거리를 짐작하면 같은 모델 카메라 두 대가 1087 / 1382 px 로 나왔고 (12/1 연구실), 렌즈 휨은 아예 없다고 봐서
+    종이에서 멀어질수록 두 카메라의 손 광선이 어긋났다. obj_pts/obj_img 를 주면 (마커 모서리 12~16점) 네 모서리 대신 그 점들로 자세를 푼다.
+    K 를 안 주면 예전과 똑같다 (dist 없음)."""
+
+    def __init__(self, img_pts, w, h, hfov=None, K=None, dist=None, obj_pts=None, obj_img=None):
         self.img_pts = np.asarray(img_pts, np.float64).reshape(4, 2)
         self.w, self.h = int(w), int(h)
-        f = focal_from_hfov(hfov, w) if hfov else estimate_focal(self.img_pts, w, h)
-        self.focal_source = "hfov" if hfov else ("estimate" if f else "default 70deg")
-        if not f:
-            f = focal_from_hfov(70.0, w)
-        self.f = float(f)
-        self.K = intrinsics(self.f, w, h)
-        ok, rvec, tvec = cv2.solvePnP(CORNERS_TABLE, self.img_pts, self.K, None, flags=cv2.SOLVEPNP_IPPE)
+        self.dist = None if dist is None else np.asarray(dist, np.float64).reshape(-1)
+        if self.dist is not None and not np.any(self.dist):
+            self.dist = None
+        if K is not None:
+            self.K = np.asarray(K, np.float64).reshape(3, 3)
+            self.f = float(self.K[0, 0])
+            self.focal_source = "intrinsics"
+        else:
+            f = focal_from_hfov(hfov, w) if hfov else estimate_focal(self.img_pts, w, h)
+            self.focal_source = "hfov" if hfov else ("estimate" if f else "default 70deg")
+            if not f:
+                f = focal_from_hfov(70.0, w)
+            self.f = float(f)
+            self.K = intrinsics(self.f, w, h)
+        self.obj_pts = None if obj_pts is None else np.asarray(obj_pts, np.float64).reshape(-1, 3)
+        self.obj_img = None if obj_img is None else np.asarray(obj_img, np.float64).reshape(-1, 2)
+        use_obj = self.obj_pts is not None and len(self.obj_pts) >= 6
+        obj, img = (self.obj_pts, self.obj_img) if use_obj else (CORNERS_TABLE, self.img_pts)
+        ok, rvec, tvec = cv2.solvePnP(obj, img, self.K, self.dist, flags=cv2.SOLVEPNP_IPPE)
+        if ok and (use_obj or self.dist is not None):
+            ok, rvec, tvec = cv2.solvePnP(obj, img, self.K, self.dist, rvec, tvec, useExtrinsicGuess=True,
+                                          flags=cv2.SOLVEPNP_ITERATIVE)
         if not ok:
             raise RuntimeError("카메라 자세를 못 구함 — 모서리를 다시 눌러 주세요")
         self.R = cv2.Rodrigues(rvec)[0]           # 책상 → 카메라 회전
         self.t = tvec.reshape(3)
-        proj = self.project(CORNERS_TABLE)
-        self.reproj_px = float(np.max(np.linalg.norm(proj - self.img_pts, axis=1)))
+        proj = self.project(obj)
+        self.reproj_px = float(np.max(np.linalg.norm(proj - img, axis=1)))
+        if use_obj:
+            self.img_pts = self.project(CORNERS_TABLE)   # 종이가 움직였는지 볼 때 쓰는 네 모서리 (렌즈 휨 포함 화면 자리)
         self.cam_pos = -self.R.T @ self.t         # 카메라 위치 (책상 좌표)
 
     def project(self, pts_table):
         p, _ = cv2.projectPoints(np.asarray(pts_table, np.float64).reshape(-1, 3),
-                                 cv2.Rodrigues(self.R)[0], self.t, self.K, None)
+                                 cv2.Rodrigues(self.R)[0], self.t, self.K, getattr(self, "dist", None))
         return p.reshape(-1, 2)
+
+    def undistort_px(self, px):
+        """찍힌 화면 점 → 렌즈 휨을 편 화면 점 (같은 K). 렌즈 보정이 없으면 그대로. 삼각측량·광선 계산 전에 쓴다."""
+        px = np.asarray(px, np.float64)
+        if getattr(self, "dist", None) is None:
+            return px
+        shp = px.shape
+        p = px.reshape(-1, 2)
+        out = np.full_like(p, np.nan)
+        fin = np.isfinite(p).all(1)
+        if fin.any():
+            out[fin] = cv2.undistortPoints(p[fin].reshape(-1, 1, 2), self.K, self.dist, P=self.K).reshape(-1, 2)
+        return out.reshape(shp)
 
     def cam_to_table(self, Xc):
         return self.R.T @ (np.asarray(Xc, np.float64) - self.t)
 
     def to_dict(self):
-        return {"img_pts": self.img_pts.tolist(), "w": self.w, "h": self.h, "f": self.f,
-                "focal_source": self.focal_source, "reproj_px": self.reproj_px,
-                "cam_pos_table_m": self.cam_pos.tolist()}
+        d = {"img_pts": self.img_pts.tolist(), "w": self.w, "h": self.h, "f": self.f,
+             "focal_source": self.focal_source, "reproj_px": self.reproj_px,
+             "cam_pos_table_m": self.cam_pos.tolist()}
+        if self.focal_source == "intrinsics":
+            d["K"] = self.K.tolist()
+            d["dist"] = None if self.dist is None else self.dist.tolist()
+        if self.obj_pts is not None:
+            d["obj_pts"], d["obj_img"] = self.obj_pts.tolist(), self.obj_img.tolist()
+        return d
 
     @classmethod
     def from_dict(cls, d):
+        if d.get("focal_source") == "intrinsics" and d.get("K") is not None:
+            return cls(d["img_pts"], d["w"], d["h"], K=d["K"], dist=d.get("dist"), obj_pts=d.get("obj_pts"), obj_img=d.get("obj_img"))
         return cls(d["img_pts"], d["w"], d["h"], hfov=None if d.get("focal_source") != "hfov"
                    else math.degrees(2 * math.atan((d["w"] / 2) / d["f"])))
 
@@ -180,7 +223,10 @@ def hand_trans_cam(world_lm, img_px, K, prev=None, beta=0.0):
 def backproject_height(calib, img_px, heights):
     """화면 점 → 책상 좌표. 점 i 가 책상 위 heights[i] 높이에 있다고 보고, 카메라에서 그 점으로 뻗은 광선이 그 높이와 만나는 곳.
     손을 종이에 펴서 올려놓았을 때 21점의 진짜 3D 자리를 MediaPipe 손 크기 가정 없이 구한다 (11/18)."""
-    uv1 = np.c_[np.asarray(img_px, np.float64).reshape(-1, 2), np.ones(len(heights))]
+    uv = np.asarray(img_px, np.float64).reshape(-1, 2)
+    if getattr(calib, "dist", None) is not None:
+        uv = calib.undistort_px(uv)                           # 12/3 렌즈 휨을 편 뒤 광선
+    uv1 = np.c_[uv, np.ones(len(heights))]
     d = (uv1 @ np.linalg.inv(calib.K).T) @ calib.R            # 광선 방향 (책상 좌표) = Rᵀ K⁻¹ [u v 1]
     dz = np.where(np.abs(d[:, 2]) < 1e-9, np.nan, d[:, 2])
     lam = (np.asarray(heights, np.float64) - calib.cam_pos[2]) / dz
@@ -256,6 +302,54 @@ def scale_for_flat(calib, lm_cam, heights=FLAT_H):
     return s if s is not None and 0.5 < s < 2.0 else None
 
 
+HAND_SPACE = {"x": (-0.15, 0.20), "y": (0.15, 0.35), "z": (0.0, 0.25)}   # 팔 2대: 한 손이 움직이는 자리 (종이 + 기준, 왼손은 +y)
+
+
+def hand_space_points(side, n=(6, 6, 5)):
+    """두 손 조종에서 한 손(left/right)이 움직이는 자리의 격자 점 (책상 좌표 m)."""
+    sg = 1.0 if side == "left" else -1.0
+    xs, ys, zs = (np.linspace(*HAND_SPACE[k], m) for k, m in zip("xyz", n))
+    return np.array([[x, sg * y, z] for x in xs for y in ys for z in zs])
+
+
+def in_view(calib, P, margin=40):
+    """책상 점들이 이 카메라 화면 안(가장자리 margin px 안쪽, 카메라 앞)에 보이는지 (n,) bool 과 화면 점 (n,2)."""
+    P = np.atleast_2d(np.asarray(P, np.float64))
+    X = (calib.R @ P.T).T + calib.t
+    u = calib.project(P)
+    ok = (X[:, 2] > 0) & (u[:, 0] > margin) & (u[:, 0] < calib.w - margin) & (u[:, 1] > margin) & (u[:, 1] < calib.h - margin)
+    return ok, u
+
+
+def hand_space_coverage(c1, c2, margin=40):
+    """두 손 자리 가운데 두 카메라에 같이 보이는 비율 {left, right} (12/1 teleop_pair 에서 옮김)."""
+    out = {}
+    for side in ("left", "right"):
+        P = hand_space_points(side)
+        out[side] = float((in_view(c1, P, margin)[0] & in_view(c2, P, margin)[0]).mean())
+    return out
+
+
+def aim_hint(calib, margin=40):
+    """이 카메라를 어떻게 돌리면 두 손 자리가 더 들어오는지 (12/2). 돌려줌 (영어 짧은 글, 한국어 글, 화면 밖 비율).
+    두 손 자리가 화면(거울 아님) 왼쪽 밖으로 나가 있으면, 화면 속 종이가 오른쪽으로 오도록 카메라를 돌려야 한다."""
+    P = np.r_[hand_space_points("left"), hand_space_points("right")]
+    ok, u = in_view(calib, P, margin)
+    out = {"left": np.mean(u[:, 0] < margin), "right": np.mean(u[:, 0] > calib.w - margin),
+           "up": np.mean(u[:, 1] < margin), "down": np.mean(u[:, 1] > calib.h - margin)}
+    k = max(out, key=out.get)
+    miss = float(1.0 - ok.mean())
+    if out[k] < 0.03:
+        return "ok", "잘 맞음", miss
+    # 카메라는 사람을 마주 보므로 '왼쪽으로 돌리기' 는 헷갈린다 → cam_check 화면(거울 아님)에서 종이가 어느 쪽으로 와야 하는지로 말한다
+    ko = {"left": "카메라를 돌려서 cam_check 화면에서 종이가 오른쪽(가운데)으로 오게",
+          "right": "카메라를 돌려서 cam_check 화면에서 종이가 왼쪽(가운데)으로 오게",
+          "up": "카메라를 들거나 뒤로 빼서 종이가 화면 아래쪽으로 오게", "down": "카메라를 숙여서 종이가 화면 위쪽으로 오게"}[k]
+    en = {"left": "turn camera: paper should move RIGHT in this picture", "right": "turn camera: paper should move LEFT in this picture",
+          "up": "raise / move camera back: paper should move DOWN", "down": "tilt camera down: paper should move UP"}[k]
+    return en, ko, miss
+
+
 def proj_matrix(calib):
     """책상 좌표 → 화면 px 투영 행렬 P = K [R | t] (3×4)."""
     return calib.K @ np.c_[calib.R, calib.t]
@@ -269,22 +363,29 @@ def triangulate(Ps, pts):
     n = len(pts[0])
     X = np.full((n, 3), np.nan)
     err = np.full(n, np.inf)
-    for i in range(n):
-        A = []
-        for P, p in zip(Ps, pts):
-            A.append(p[i, 0] * P[2] - P[0])
-            A.append(p[i, 1] * P[2] - P[1])
-        A = np.array(A)
-        A /= np.linalg.norm(A, axis=1, keepdims=True)
-        Xh = np.linalg.svd(A)[2][-1]
-        if abs(Xh[3]) < 1e-12:
-            continue
-        X[i] = Xh[:3] / Xh[3]
-        e = 0.0
-        for P, p in zip(Ps, pts):
-            q = P @ np.r_[X[i], 1.0]
-            e = max(e, float(np.linalg.norm(q[:2] / q[2] - p[i])) if q[2] > 0 else float("inf"))
-        err[i] = e
+    if n == 0:
+        return X, err
+    # 12/1: 점마다 돌던 것을 한꺼번에 (같은 식, 21점 한 번에 1.5 → 0.15 ms)
+    rows = []
+    for P, p in zip(Ps, pts):
+        rows += [p[:, :1] * P[2] - P[0], p[:, 1:] * P[2] - P[1]]
+    A = np.stack(rows, axis=1)                                     # (n, 카메라 수 × 2, 4)
+    fin = np.isfinite(A).all(axis=(1, 2))                          # 빈 점(NaN)은 건너뜀
+    A[~fin] = 0.0
+    A[~fin, 0, 0] = A[~fin, 1, 1] = 1.0
+    A /= np.maximum(np.linalg.norm(A, axis=2, keepdims=True), 1e-300)
+    Xh = np.linalg.svd(A)[2][:, -1]
+    ok = (np.abs(Xh[:, 3]) >= 1e-12) & fin
+    X[ok] = Xh[ok, :3] / Xh[ok, 3:]
+    e = np.zeros(int(ok.sum()))
+    Xo = np.c_[X[ok], np.ones(len(e))]
+    for P, p in zip(Ps, pts):
+        q = Xo @ P.T
+        front = q[:, 2] > 0
+        d = np.full(len(e), np.inf)
+        d[front] = np.linalg.norm(q[front, :2] / q[front, 2:] - p[ok][front], axis=1)
+        e = np.maximum(e, d)
+    err[ok] = e
     return X, err
 
 
@@ -331,6 +432,9 @@ class StereoHand:
         self.last_err = None
 
     def __call__(self, img1, img2, sign=None):
+        # 12/3: 렌즈 보정이 있으면 휨을 편 점으로 삼각측량 (P = K[R|t] 는 휜 것이 없는 카메라 식)
+        img1, img2 = (getattr(c, "undistort_px", None)(p) if getattr(c, "dist", None) is not None else p
+                      for c, p in zip(self.calibs, (img1, img2)))
         X, err = triangulate(self.Ps, [img1, img2])
         self.last_err = float(np.median(err))
         if not np.isfinite(self.last_err) or self.last_err > self.max_err:
@@ -421,6 +525,8 @@ class HandMeasure:
         world = np.asarray(world_lm, np.float64).reshape(-1, 3)
         if self.mirror:
             world = world * np.array([1.0, 1.0, -1.0])
+        if getattr(self.calib, "dist", None) is not None:
+            img_px = self.calib.undistort_px(img_px)          # 12/3 렌즈 보정이 있으면 휨을 편 점으로
         if self.solver == "oat":
             r = hand_trans_cam(world, img_px, self.calib.K, self.prev_p, self.beta)
             if r is None:
