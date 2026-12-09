@@ -18,10 +18,24 @@ from geometry import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, THUMB_TIP, WRIST, StereoH
 
 SIDES = ("left", "right")
 SIGN = {"left": -1.0, "right": 1.0}            # geometry.palm_normal 의 부호 (오른손 +1)
-PALM_LEN = (0.068, 0.14)                       # 손목 → 가운데 손가락 뿌리 (m). 12/1: 카메라마다 다른 손을 본 '가짜 손'은 5~6.6 cm, 진짜는 7.8~10.8 cm
-PALM_LEARN = 40                                # 이만큼 본 뒤에는 이 사람 손 크기(가운데 값)의 0.78~1.28 배만 받음
+PALM_LEN = (0.068, 0.14)                       # 손목 → 가운데 손가락 뿌리 (m): 이 안이면 처음 보는 손도 받음 ('보통')
+PALM_SOFT = (0.04, 0.20)                       # 이 안이면 '애매': 방금 따라가던 손 근처이거나 두 손을 한꺼번에 짝지을 때만 받음
+PALM_ODD = (0.015, 0.30)                       # 이 안이면 '이상': 두 화면에 손이 둘씩 보여 두 손을 한꺼번에 짝지을 때만 받음
+ODD_COST = 1.0
+# 12/1 에는 (6.8~14 cm) 로 좁게 걸렀다 (그때 가짜 손 5~6.6 cm, 진짜 7.8~10.8 cm). 12/9 카메라 간격 25 cm 로 녹화(두 손 25초, 366장면)를 보니
+# 진짜 짝도 거리 계산이 흔들려 4.6~13.6 cm (5~95%) 로 퍼져서 4분의 1 이상을 버리고 있었다 (조종 때 잡힘 42%·31% 의 주된 까닭).
+# 짝이 맞는지는 두 화면 어긋남이 훨씬 잘 가른다 (진짜 가운데 2.7 px, 엇갈린 짝 12.9 px 또는 계산 불가 39%):
+# 두 화면에 손이 둘씩 보인 352장면에서 '어긋남 합이 작은 짝 맞추기'를 고르면 352장면 모두 맞았다. 그래서 손바닥 길이는 넓게만 거르고
+# 고르는 것은 아래 _cost 의 어긋남·길이 점수로 한다. 4~20 cm 면 진짜 짝 95% 를 받고 엇갈린 짝은 7.5% 만 통과한다.
+# 다만 권하는 카메라 자리(간격 60 cm, test_pair)에서는 카메라마다 다른 손을 본 가짜 손이 5~6.6 cm 로 나와서 4 cm 까지 늘 받으면
+# 200번에 50번 받는다 → 6.8~14 cm 만 처음 보는 손으로 받고, 4~6.8·14~20 cm 는 이어 보던 손이거나 두 손을 한꺼번에 짝지을 때만.
+# 손을 카메라 쪽으로 향하면 진짜 짝도 2~3 cm 나 15~21 cm 로 나온다 (깊이 방향 길이가 부정확). 어긋남이 작은 엇갈린 짝도 2 cm 안팎이라
+# 길이로는 둘을 못 가른다 → 그런 짝(PALM_ODD)은 두 손 짝 맞추기 전체를 비교할 때만 받는다 (그때는 어긋남 합으로 352/352 맞음).
+PALM_LEARN = 40                                # 이만큼 본 뒤에는 이 사람 손 크기(가운데 값)를 점수의 기준으로 씀 (거르지는 않음)
 VOLUME = ((-0.9, 0.9), (-1.0, 1.0), (-0.12, 0.9))   # 책상 좌표 x, y, z (m)
 MAX_JUMP = 0.15                                # 이어 보던 손이 한 장면에 이보다 멀리 가면 다른 손
+JUMP_SIG = 0.06                                # 이어 볼 때 옮긴 거리 점수의 잣대 (m) ...
+JUMP_GROW = 0.25                               # ... 못 본 시간 1초마다 이만큼 넓힘 (12/9: 0.4초 놓친 사이 16 cm 옮긴 손을 다시 못 잡았음)
 MIN_APART = 0.06                               # 두 손 집기점이 이보다 가까우면 같은 손을 두 번 본 것
 KEEP_S = 0.5                                   # 이 시간 안에 보던 손만 이어 봄
 MISS_COST = 3.0                                # 손 하나를 못 찾은 것으로 볼 때 값
@@ -88,27 +102,31 @@ class HandPair:
                     continue
                 X = r["tab21"]
                 ln = float(np.linalg.norm(X[MIDDLE_MCP] - X[WRIST]))
-                lo_, hi_ = PALM_LEN if self.palm_ref is None else (max(PALM_LEN[0] * 0.9, 0.78 * self.palm_ref), min(PALM_LEN[1], 1.28 * self.palm_ref))
-                if not (lo_ < ln < hi_):
+                # 12/9: 익힌 손 크기로 좁히지 않음 (진짜 손도 0.6~1.7 배로 흔들림)
+                if not (PALM_ODD[0] < ln < PALM_ODD[1]):
                     reasons.append("palm %.0f cm" % (ln * 100))
                     continue
                 if not all(lo < v < hi for v, (lo, hi) in zip(r["pinch"], VOLUME)):
                     reasons.append("out of desk")
                     continue
                 out.append({"i": i, "j": j, "X": X, "err": float(r["err_px"]), "pinch": r["pinch"], "palm_len": ln,
+                            "odd": not (PALM_SOFT[0] < ln < PALM_SOFT[1]), "soft": not (PALM_LEN[0] < ln < PALM_LEN[1]),
                             "chi": chirality(X), "h1": h1, "h2": h2})
         self.why = ", ".join(reasons[:3])
         return out
 
     def _cost(self, c, side, t, fresh):
-        cost = c["err"] / 12.0 + ((c["palm_len"] - (self.palm_ref or 0.095)) / 0.03) ** 2 * 0.3
+        # 12/9: 길이 점수는 0.9 까지만 (거리 계산이 흔들려 진짜 손도 길이가 크게 벗어남)
+        cost = c["err"] / 12.0 + min(((c["palm_len"] - (self.palm_ref or 0.095)) / 0.03) ** 2, 3.0) * 0.3
+        if c["odd"]:
+            cost += ODD_COST
         last = self.last[side]
         if fresh[side]:
             d = float(np.linalg.norm(c["pinch"] - last["pinch"]))
             lim = MAX_JUMP + 1.0 * min(t - last["t"], 0.3)       # 조금 못 본 사이 움직였을 수 있음
             if d > lim:
                 return None
-            cost += (d / 0.06) ** 2
+            cost += (d / (JUMP_SIG + JUMP_GROW * min(t - last["t"], KEEP_S))) ** 2
         else:
             cost += 1.5 * (1.0 - SIGN[side] * c["chi"])          # 0 (확실히 이쪽 손) ~ 3 (확실히 반대 손)
         return cost
@@ -137,7 +155,8 @@ class HandPair:
         fresh = {s: self.last[s] is not None and t - self.last[s]["t"] < KEEP_S for s in SIDES}
         best, best_cost = {}, None
         options = [{}]
-        options += [{s: c} for c in cands for s in SIDES]
+        # 손 하나만 받는 경우: '이상' 짝은 안 받고, '애매' 짝은 그 손을 방금까지 따라가던 때만 (가짜 손으로 새로 시작하지 않게)
+        options += [{s: c} for c in cands for s in SIDES if not c["odd"] and (not c["soft"] or fresh[s])]
         for a, b in itertools.permutations(cands, 2):
             if a["i"] != b["i"] and a["j"] != b["j"] and float(np.linalg.norm(a["pinch"] - b["pinch"])) > MIN_APART:
                 options.append({"left": a, "right": b})
@@ -176,7 +195,7 @@ class HandPair:
         # 두 손이 같이 보였고 길이가 비슷하면 이 사람 손 크기로 익힌다 (짝을 잘못 지은 장면은 두 손 길이가 크게 다름)
         if len(out) == 2 and self.palm_ref is None:
             a, b = out["left"]["palm_len"], out["right"]["palm_len"]
-            if abs(a - b) < 0.15 * max(a, b) and max(out[s]["err_px"] for s in SIDES) < 15:
+            if abs(a - b) < 0.15 * max(a, b) and max(out[s]["err_px"] for s in SIDES) < 15 and all(PALM_LEN[0] < v < PALM_LEN[1] for v in (a, b)):
                 self.palms += [a, b]
                 if len(self.palms) >= PALM_LEARN:
                     self.palm_ref = float(np.median(self.palms))
