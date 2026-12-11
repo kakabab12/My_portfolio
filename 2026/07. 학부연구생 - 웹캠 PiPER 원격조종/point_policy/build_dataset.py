@@ -4,10 +4,11 @@
   1) 두 화면의 손 21점·물체 점을 삼각측량 (webcam_piper geometry.triangulate, 논문 부록 B1 의 DLT)
      두 화면 어긋남이 max_err_px 보다 크면 버리고, 빈 장면은 앞뒤로 곧게 메운다. 시간으로 조금 고른다 (가운데 평균 5장).
   2) 책상 좌표 → 시뮬 로봇 좌표 (원점만 옮김)
-  3) 논문 식: 위치 = 엄지·검지 끝 가운데, 방향 = 첫 장면 손바닥 → 지금 손바닥 회전 × 첫 로봇 방향(아래), 집게 = 7 cm 보다 가까우면 닫힘
+  3) 논문 식: 위치 = 엄지·검지 끝 가운데, 방향 = 첫 장면 손 → 지금 손 회전 × 첫 로봇 방향(아래), 집게 = 7 cm 보다 가까우면 닫힘
+     손 점은 논문 코드처럼 9점 (손목·엄지 4·검지 4) 만 삼각측량해서 쓴다 (12/11, --rot palm5 면 예전처럼 21점)
   4) PiPER 에 맞춘 것 (논문에 없음): 그 자세를 역기구학으로 풀어 PiPER 가 실제로 할 수 있는 자세로 바꾼다
      (위치 1순위, 방향 2순위. PiPER 는 6축이라 집게를 아래로 세우면 책상 위 11 cm 까지만 닿음)
-  5) 로봇 점 5개 (points.ROBOT_OFFSETS), 초당 policy_hz 장으로 줄이기 (논문: 20 Hz → 6 Hz)
+  5) 로봇 점 (--points v1m: 5점, 손가락 끝 둘은 집게와 같이 움직임 (기본) / gripper8: 집게 모양 8점 / v1: 11/27 의 5점), 초당 policy_hz 장으로 줄이기 (논문: 20 Hz → 6 Hz)
 
   .venv/bin/python point_policy/build_dataset.py point_policy/data/cube_to_pad/synth
 """
@@ -22,7 +23,7 @@ from common import load_task
 from episode_io import list_episodes, load_meta, proj_matrices
 from geometry import triangulate
 from piper_kin import HOME_Q, PiperKin
-from points import HandToRobot, desk_to_robot, robot_points
+from points import HAND_IDS, HandToRobot, desk_to_robot, rot_angle_deg, robot_points
 
 
 def fill_gaps(X, max_gap=None):
@@ -65,14 +66,20 @@ def tri_track(Ps, a, b, max_err):
     return X, np.array(errs)
 
 
-def process(ep, task, kin, max_err=25.0, smooth_k=5, solver=None):
+def rot_z(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+
+
+def process(ep, task, kin, max_err=25.0, smooth_k=5, solver=None, kind="v1m", rot="paper9"):
     meta = load_meta(ep)
     Ps = proj_matrices(meta)
     fps = float(meta["fps"])
     hz = float(task["policy_hz"])
     hands = np.load(ep / "hands2d.npz")
     objs = np.load(ep / "objects2d.npz")
-    H, herr = tri_track(Ps, hands["cam0"], hands["cam1"], max_err)
+    ids = list(range(21)) if rot == "palm5" else list(HAND_IDS)
+    H, herr = tri_track(Ps, hands["cam0"][:, ids], hands["cam1"][:, ids], max_err)
     O, oerr = tri_track(Ps, objs["cam0"], objs["cam1"], max_err)
     # 손을 처음·마지막으로 찾은 장면 사이만 쓴다
     hand_ok = ~np.isnan(H).any(axis=(1, 2))
@@ -88,17 +95,18 @@ def process(ep, task, kin, max_err=25.0, smooth_k=5, solver=None):
     O = desk_to_robot(O, task)
     step = max(1, int(round(fps / hz)))
     idx = np.arange(0, len(H), step)
-    h2r = HandToRobot(task)
-    h2r(np.mean(H[:min(5, len(H))], axis=0))                       # 첫 손바닥 = 처음 5장 평균
+    h2r = HandToRobot(task, rot=rot)
+    h2r(np.mean(H[:min(5, len(H))], axis=0))                       # 첫 손 = 처음 5장 평균
     q = HOME_Q.copy()
-    rp, grip, pos_l, ik_err, rot_err, qs = [], [], [], [], [], []
+    rp, grip, pos_l, ik_err, rot_err, qs, hand_R = [], [], [], [], [], [], []
     for k in idx:
         pos, R, closed, gap = h2r(H[k])
         q = (solver or kin).ik(pos, R, q, iters=60)
         p_r, R_r = kin.fk(q)
         ik_err.append(float(np.linalg.norm(p_r - pos)))
         rot_err.append(float(np.degrees(np.arccos(np.clip((np.trace(R_r.T @ R) - 1) / 2, -1, 1)))))
-        rp.append(robot_points(p_r, R_r))
+        rp.append(robot_points(p_r, R_r, closed, kind))
+        hand_R.append(R)
         grip.append(float(closed))
         pos_l.append(pos)
         qs.append(q.copy())
@@ -111,6 +119,12 @@ def process(ep, task, kin, max_err=25.0, smooth_k=5, solver=None):
         gt = np.load(ep / "truth.npy")[i0:i1][idx]
         info["pinch_err_mm_median"] = round(1000 * float(np.median(np.linalg.norm(np.array(pos_l) - gt[:, :3], axis=1))), 1)
         info["grip_agree"] = round(float(np.mean((gt[:, 3] < task["grip_close_m"]) == np.array(grip, bool))), 3)
+        if gt.shape[1] > 7:                                          # 12/11 부터: 참 손 yaw → 손 회전 오차 (처음 5장 평균 기준)
+            gt_all = np.load(ep / "truth.npy")[i0:i1]
+            yaw_ref = float(np.mean(gt_all[:min(5, len(gt_all)), 7]))
+            errs = [rot_angle_deg(Rh, rot_z(y - yaw_ref) @ h2r.R0) for Rh, y in zip(hand_R, gt[:, 7])]
+            info["hand_rot_err_deg_median"] = round(float(np.median(errs)), 2)
+            info["hand_rot_err_deg_p95"] = round(float(np.percentile(errs, 95)), 2)
     out = {"robot_pts": np.array(rp), "grip": np.array(grip), "obj_pts": O[idx], "q": np.array(qs)}
     return out, info
 
@@ -123,6 +137,8 @@ def main():
     ap.add_argument("--max-err", type=float, default=25.0)
     ap.add_argument("--smooth", type=int, default=5)
     ap.add_argument("--ik", choices=["numpy", "placo"], default="numpy", help="placo 는 point_policy/.venv 로 실행")
+    ap.add_argument("--points", choices=["gripper8", "gripper8_fixed", "v1", "v1m"], default="v1m", help="로봇 점 묶음 (points.POINT_SETS)")
+    ap.add_argument("--rot", choices=["paper9", "base4", "palm5"], default="paper9", help="손 회전을 잴 점 (points.ROT_POINTS)")
     a = ap.parse_args()
     task = load_task(a.task)
     kin = PiperKin()
@@ -134,7 +150,7 @@ def main():
     eps = [e for f in a.folders for e in list_episodes(f)]
     parts, infos = [], []
     for ep in eps:
-        d, info = process(ep, task, kin, a.max_err, a.smooth, solver)
+        d, info = process(ep, task, kin, a.max_err, a.smooth, solver, a.points, a.rot)
         infos.append(info)
         if d is not None:
             parts.append(d)
@@ -148,10 +164,12 @@ def main():
                         obj_pts=np.concatenate([p["obj_pts"] for p in parts]),
                         q=np.concatenate([p["q"] for p in parts]), episode_ends=ends,
                         task=json.dumps({k: v for k, v in task.items() if not k.startswith("_")}, ensure_ascii=False),
-                        ik=a.ik,
+                        ik=a.ik, point_set=a.points, rot=a.rot,
                         sources=json.dumps([str(e) for e in eps]))
     (out.parent / (out.stem + "_info.json")).write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"→ {out}: 시범 {len(parts)}개, {int(ends[-1])} 걸음 (초당 {task['policy_hz']})")
+    rot_med = [i["hand_rot_err_deg_median"] for i in infos if "hand_rot_err_deg_median" in i]
+    extra = f", 손 회전 오차 가운데값들의 가운데 {np.median(rot_med):.2f}°" if rot_med else ""
+    print(f"→ {out}: 시범 {len(parts)}개, {int(ends[-1])} 걸음 (초당 {task['policy_hz']}), 점 {a.points}, 회전 {a.rot}{extra}")
 
 
 if __name__ == "__main__":

@@ -416,6 +416,59 @@ def hand_summary(tab, tips, sign=None):
             "normal": palm_normal(tab, sign), "axis": axis / gap if gap > 1e-9 else np.array([0.0, 1.0, 0.0])}
 
 
+# 12/11 손 점 9개 (교수님 논문 Point Policy 공식 코드 points_class.py 와 같은 점): 손목 0, 엄지 1~4, 검지 5~8.
+# 사용자: "관절 최소화 하고 논문처럼", "로봇팔 2개도 다 적용해줘". 집기점 = 엄지 끝·검지 끝 가운데, 손가락 사이 = 두 끝 거리,
+# 방향 = 기준 손 → 지금 손 강체 회전 (Kabsch) 으로 기준 손의 손바닥 쪽·닫히는 줄을 돌린 것 (회전을 구할 점은 hand_pair.ROT_SETS,
+# 두 팔 조종 기본은 9점 중 손목·엄지 뿌리 둘·검지 뿌리 4점).
+PAPER9 = (0, 1, 2, 3, 4, 5, 6, 7, 8)
+HAND9_LINKS = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8))
+THUMB_CMC = 1
+POINT_SETS = {"all21": None, "paper9": PAPER9}
+
+
+# 손목·엄지 뿌리·검지 뿌리 면은 엄지 뿌리가 손바닥 아래로 나와 있어 손바닥 면(손목·검지·새끼 뿌리)과 40° 쯤 기운다.
+# 손목 → 검지 뿌리 줄을 축으로 늘 같은 만큼 기울어서 고정값으로 되돌린다 (녹화 셋, 9,052 장면: 11/18 한 손, 12/9 두 손 조종, 12/9 두 손 녹화.
+# 기울기 옆 성분 0.61~0.67, 같은 손의 21점 식과 각 가운데 4.7~6.6°). 오른손·왼손 값이 같아서(0.610 / 0.609) 옆 성분만 손에 따라 거울.
+PALM9_SIDE, PALM9_UP = -0.642, 0.767
+
+
+def palm_normal9(tab, sign=None):
+    """손 9점 → 손바닥이 향한 쪽 (palm_normal 과 같은 뜻, 오른손 손바닥을 아래로 펴면 (0, 0, −1)). 새끼 뿌리가 없어서
+    손목 → 검지 뿌리 줄(e1)과 손목·엄지 뿌리·검지 뿌리 면(e3)으로 틀을 만들고 고정 기울기를 되돌린다."""
+    sign = HAND_SIGN if sign is None else sign
+    e1 = tab[INDEX_MCP] - tab[WRIST]
+    k1 = float(np.linalg.norm(e1))
+    e3 = np.cross(tab[THUMB_CMC] - tab[WRIST], tab[INDEX_MCP] - tab[WRIST]) * sign
+    if k1 < 1e-9:
+        return np.array([0.0, 0.0, -1.0])
+    e1 = e1 / k1
+    e3 = e3 - float(e3 @ e1) * e1
+    k3 = float(np.linalg.norm(e3))
+    if k3 < 1e-9:
+        return np.array([0.0, 0.0, -1.0])
+    e3 = e3 / k3
+    n = PALM9_SIDE * sign * np.cross(e3, e1) + PALM9_UP * e3
+    return n / float(np.linalg.norm(n))
+
+
+def hand_summary9(tab, sign=None, frame=None):
+    """손 9점 (책상 좌표, 21줄 배열의 0~8) → hand_summary 와 같은 꼴.
+    frame = (R, 기준 손바닥 쪽, 기준 닫히는 줄): 기준 손 → 지금 손 9점 회전 R 이 있으면 방향은 R 로 돌린 기준 값 (논문 식).
+    없으면 지금 손의 세 점 면과 엄지 끝 → 검지 끝 줄."""
+    thumb, idx = tab[THUMB_TIP], tab[INDEX_TIP]
+    v = idx - thumb
+    gap = float(np.linalg.norm(v))
+    if frame is None:
+        normal = palm_normal9(tab, sign)
+        axis = v / gap if gap > 1e-9 else np.array([0.0, 1.0, 0.0])
+    else:
+        R, n0, a0 = frame
+        normal, axis = R @ n0, R @ a0
+    yaw = math.atan2(axis[1], axis[0]) - math.pi / 2
+    return {"pinch": 0.5 * (thumb + idx), "yaw": yaw, "gap": gap, "palm": 0.5 * (tab[WRIST] + tab[INDEX_MCP]),
+            "normal": normal, "axis": axis}
+
+
 class StereoHand:
     """카메라 두 대의 손 21점 → 삼각측량한 책상 좌표 손 (11/18, ABKO APC930 두 대).
     MediaPipe 손 크기 가정도, 손 펴서 재는 배율도 필요 없다 (두 광선이 만나는 곳이 곧 거리).
@@ -424,22 +477,31 @@ class StereoHand:
     (보정을 다듬어도 6.8 → 5.9 px 로만 줄어 카메라 보정 탓이 아님). 이 거리(약 70 cm)에서 7 px ≈ 5 mm, 25 px ≈ 2 cm.
     기준 12 px 이면 84%, 25 px 이면 96% 를 받는다 → 25."""
 
-    def __init__(self, calib1, calib2, grip="whole", max_err_px=25.0):
+    def __init__(self, calib1, calib2, grip="whole", max_err_px=25.0, points="all21"):
         self.calibs = (calib1, calib2)
         self.Ps = [proj_matrix(calib1), proj_matrix(calib2)]
         self.tips = list(GRIPS[grip])
         self.max_err = max_err_px
         self.last_err = None
+        self.ids = POINT_SETS[points]          # 12/11: paper9 면 손 9점만 삼각측량 (나머지 줄은 NaN)
 
     def __call__(self, img1, img2, sign=None):
         # 12/3: 렌즈 보정이 있으면 휨을 편 점으로 삼각측량 (P = K[R|t] 는 휜 것이 없는 카메라 식)
+        if self.ids is not None:
+            img1, img2 = (np.asarray(p, np.float64).reshape(-1, 2)[list(self.ids)] for p in (img1, img2))
         img1, img2 = (getattr(c, "undistort_px", None)(p) if getattr(c, "dist", None) is not None else p
                       for c, p in zip(self.calibs, (img1, img2)))
         X, err = triangulate(self.Ps, [img1, img2])
         self.last_err = float(np.median(err))
         if not np.isfinite(self.last_err) or self.last_err > self.max_err:
             return None
-        out = hand_summary(X, self.tips, sign)
+        if self.ids is not None:
+            X21 = np.full((21, 3), np.nan)
+            X21[list(self.ids)] = X
+            X = X21
+            out = hand_summary9(X, sign)
+        else:
+            out = hand_summary(X, self.tips, sign)
         out["tab21"] = X
         out["err_px"] = self.last_err
         return out

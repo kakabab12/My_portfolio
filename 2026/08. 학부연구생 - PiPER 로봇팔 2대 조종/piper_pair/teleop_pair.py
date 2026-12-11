@@ -17,6 +17,10 @@
   - 두 팔이 2 cm 안으로 가까워지면 더 다가가지 않고, 8 cm 안에서는 느려진다 (pair_guard.py).
   - 따라가는 중에는 왼손·오른손을 바꾸지 않는다. 두 손이 잠깐 겹쳐 하나만 보이면 안 보이는 쪽 팔은 그 자리.
 보정: 종이(A4)만 두 카메라에 보이면 된다. 손을 펴서 재는 보정은 필요 없다 (두 카메라 삼각측량이라 손 크기를 몰라도 됨).
+
+12/11 손 점 9개 (기본 --points paper9, 교수님 논문 Point Policy 처럼): 손목·엄지 4점·검지 4점만 삼각측량하고, 집게 끝 = 엄지 끝·검지 끝
+가운데, 그리퍼 = 두 끝 사이, 방향 = 기준 손 9점 → 지금 9점 회전. 화면에는 9점을 선으로 잇고(엄지 끝 주황, 검지 끝 노랑) 그 손이
+가리키는 집게 점 5개(하늘색)를 같이 그린다. TAB 으로 9점 → 손 전체(21점) → 엄지·검지(21점) 차례로 바꾼다. 예전 기본은 --points all21.
 """
 import argparse
 import json
@@ -33,10 +37,11 @@ import cv2
 import numpy as np
 
 from cam_proc import CamProc, core_groups
-from geometry import A4_D, A4_W, CORNERS_TABLE, GRIPS, TableCalib, aim_hint, hand_space_coverage, hand_space_points, in_view
+from geometry import A4_D, A4_W, CORNERS_TABLE, GRIPS, HAND9_LINKS, TableCalib, aim_hint, hand_space_coverage, hand_space_points, in_view
 import intrinsics
 from hand import HandTracker, draw_hand
 from hand_pair import SIDES, HandPair
+from mapping import approach_from_palm, orient_from
 from net import Link
 from pair_server import PORTS
 from panel import DISP_H, pair_panel
@@ -53,6 +58,40 @@ LOST_S = 1.0
 SKEW_S = 0.018                              # 두 카메라 사진이 이 안에 찍혔으면 짝 (초당 30장의 반 박자)
 WAIT_S = 0.05                               # 짝이 안 맞아도 이만큼 지나면 있는 것으로 잰다
 DRAW_S = 0.02                               # 화면 그리기 간격 (손 재기·보내기가 먼저)
+HAND_MODES = (("paper9", "pinch"), ("all21", "whole"), ("all21", "pinch"))     # TAB 차례 (12/11)
+MODE_NAME = {("paper9", "pinch"): "9 POINTS (PAPER)", ("all21", "whole"): "WHOLE HAND", ("all21", "pinch"): "THUMB+INDEX"}
+TIP_COL = {4: (0, 140, 255), 8: (0, 215, 255)}                               # 엄지 끝 주황, 검지 끝 노랑 (BGR, point_policy 그림과 같음)
+GRIP_COL = (255, 230, 0)                                                     # 손이 가리키는 집게 점 (하늘색)
+# 손 위의 집게 점 (point_policy points.py 의 v1m 과 같은 꼴): 가운데, 손가락 끝 둘(손가락 사이만큼), 뒤 8 cm, 옆
+GRIP_PTS_EDGES = ((1, 0), (0, 2), (0, 3), (3, 4), (4, 0))
+
+
+def draw_hand_points(img, px, color, points, grip_mode, thin=False):
+    """손 점 그리기. paper9 면 9점만 선으로 잇고 엄지 끝·검지 끝을 색으로, 두 끝 사이 흰 선."""
+    if points != "paper9":
+        draw_hand(img, px, color, tips=(4,) + GRIPS[grip_mode], thin=thin)
+        return
+    q = np.round(np.asarray(px, np.float64)).astype(int)
+    for a_, b_ in HAND9_LINKS:
+        cv2.line(img, tuple(q[a_]), tuple(q[b_]), color, 1 if thin else 2, cv2.LINE_AA)
+    cv2.line(img, tuple(q[4]), tuple(q[8]), (255, 255, 255), 1, cv2.LINE_AA)
+    for i in range(9):
+        if i in TIP_COL:
+            cv2.circle(img, tuple(q[i]), 3 if thin else 7, TIP_COL[i], -1, cv2.LINE_AA)
+        else:
+            cv2.circle(img, tuple(q[i]), 2 if thin else 4, color, -1, cv2.LINE_AA)
+
+
+def grip_points(m, down_only=False):
+    """손 측정 → 그 손이 가리키는 집게 점 5개 (책상 좌표). 팔 쪽과 같은 식으로 방향을 만든다 (mapping.orient_from)."""
+    a = np.array([0.0, 0.0, -1.0]) if down_only or m.get("normal") is None else approach_from_palm(m["normal"])
+    try:
+        R = orient_from(a, m.get("axis"))
+    except ValueError:
+        return None
+    w = 0.5 * min(float(m["gap"]), 0.10)
+    off = np.array([[0, 0, 0], [w, 0, 0], [-w, 0, 0], [0, 0, -0.08], [0, 0.04, -0.04]], float)
+    return np.asarray(m["pinch"], float) + off @ R.T
 
 
 def parse(argv=None):
@@ -69,7 +108,11 @@ def parse(argv=None):
     ap.add_argument("--arm-gap", type=float, default=0.50, help="두 팔 밑동 사이 (m)")
     ap.add_argument("--scene", choices=["cubes", "bar"], default="cubes")
     ap.add_argument("--swap", action="store_true", help="왼손 → 오른팔, 오른손 → 왼팔")
-    ap.add_argument("--grip", choices=["whole", "pinch"], default="whole")
+    ap.add_argument("--grip", choices=["whole", "pinch"], default="whole", help="--points all21 일 때 손 모양")
+    ap.add_argument("--points", choices=["paper9", "all21"], default="paper9",
+                    help="손 점: paper9 = 논문처럼 손목·엄지·검지 9점 (12/11 기본), all21 = 예전 21점")
+    ap.add_argument("--rot", choices=["base4", "paper9"], default="base4",
+                    help="손 9점일 때 손 회전을 구할 점: base4 = 손목·엄지 뿌리 둘·검지 뿌리 (기본, 손가락을 오므려도 덜 돎), paper9 = 9점 모두 (논문)")
     ap.add_argument("--squeeze", type=float, default=None)
     ap.add_argument("--down-only", action="store_true", help="집게는 늘 아래를 보고 돌림만 따라감")
     ap.add_argument("--still-mm", type=float, default=3.0)
@@ -382,7 +425,8 @@ def run(a, kin, real, proc, arm_of, links):
     recheck_until = time.monotonic() + 4.0 if c1 is not None and not trusted else None
     warn_until = time.monotonic() + 8.0 if trusted else None  # 사람이 확인한 보정은 바꾸지 않고, 종이가 많이 다른 데 보이면 알리기만
     moved_px = [0.0, 0.0]
-    grip_mode = a.grip
+    points = a.points
+    grip_mode = "pinch" if points == "paper9" else a.grip
     squeeze_by = dict(GRIP_SQUEEZE)
     if a.squeeze is not None:
         squeeze_by[grip_mode] = a.squeeze
@@ -390,6 +434,7 @@ def run(a, kin, real, proc, arm_of, links):
     follow_grip = follow_yaw = True
     pair = None
     hs = {s: HandSide(a, s) for s in SIDES}                   # 손마다
+    seen = None                                               # 12/11 마지막으로 잰 손 (시각, 결과): 그리기는 이것으로 (새 사진 짝이 없는 박자에도 손이 보이게)
     tally = {s: [0, 0, 0, 0] for s in SIDES}                   # 12/2: 손마다 잡힘 / 1번 카메라에만 / 2번에만 / 안 보임 (장면 수)
     rec_req, disc_n, home_n, nl_n, halt_n = False, 0, 0, 0, 0
     seen_msg = {s: None for s in SIDES}
@@ -484,7 +529,7 @@ def run(a, kin, real, proc, arm_of, links):
                     msg, msg_t = "paper looks moved in camera " + ",".join(map(str, far)) + ": press C to find it again", t
         ready = all(c is not None for c in calib)
         if ready and pair is None:
-            pair = HandPair(calib[0], calib[1], grip_mode, a.max_err)
+            pair = HandPair(calib[0], calib[1], grip_mode, a.max_err, points=points, rot=a.rot)
             for h in hs.values():
                 h.smooth.reset()
         # ── 두 손 재기 ──
@@ -493,6 +538,7 @@ def run(a, kin, real, proc, arm_of, links):
             l1 = dets[0].get("all", []) if dets[0] else []
             l2 = dets[1].get("all", []) if dets[1] else []
             got = pair(l1, l2, t, locked=any_follow)
+            seen = (t, got)
             for s in SIDES:
                 hs[s].feed(t, got.get(s))
                 if t - t_start > 3.0:
@@ -532,7 +578,7 @@ def run(a, kin, real, proc, arm_of, links):
             s, h = arm_of[hand], hs[hand]
             extra = raw_packet(h.raw) if (rec_req and h.raw is not None) else {}
             if links[s].seq % 30 == 0 and ready:
-                extra["cal"] = {"table": calib[0].to_dict(), "table2": calib[1].to_dict(), "grip": grip_mode, "hand": hand, "solver": "stereo_pair"}
+                extra["cal"] = {"table": calib[0].to_dict(), "table2": calib[1].to_dict(), "grip": grip_mode, "points": points, "rot": a.rot, "hand": hand, "solver": "stereo_pair"}
             links[s].send(hand=hand_packet(h.meas, a.down_only), follow=int(h.follow and ready), rec=int(rec_req), grip=int(follow_grip),
                           yawf=int(follow_yaw), sq=round(squeeze, 4), ygm=GRIP_YGM[grip_mode],
                           ypref=round(math.radians(-60 if hand == "right" else 60), 4), disc=disc_n, home=home_n, nl=nl_n, halt=halt_n, bye=0,
@@ -552,9 +598,19 @@ def run(a, kin, real, proc, arm_of, links):
             pts = np.asarray(pts, np.float64).reshape(-1, 2)
             return np.stack([(W - 1 - pts[:, 0]) * k, pts[:, 1] * k], axis=1)
         disp = shrink(frames[0], dw, DISP_H) if frames[0] is not None else np.zeros((DISP_H, dw, 3), np.uint8)
+        # 12/11: 손은 이 박자에 새로 잰 것이 없어도 0.15초 안에 잰 것을 그린다 (예전에는 사진 짝이 맞은 박자에만 그려서 손 그림이 깜빡였다)
+        got = seen[1] if seen is not None and t - seen[0] < 0.15 else {}
         for hand in SIDES:
             if hand in got:
-                draw_hand(disp, to_disp(got[hand]["h1"]["img_px"], scale), COL[hand], tips=(4,) + GRIPS[grip_mode])
+                draw_hand_points(disp, to_disp(got[hand]["h1"]["img_px"], scale), COL[hand], points, grip_mode)
+                m = hs[hand].meas
+                G = grip_points(m, a.down_only) if m is not None and calib[0] is not None else None
+                if G is not None:                              # 12/11 손이 가리키는 집게 점 (선으로 이음)
+                    g = np.round(to_disp(calib[0].project(G), scale)).astype(int)
+                    for a_, b_ in GRIP_PTS_EDGES:
+                        cv2.line(disp, tuple(g[a_]), tuple(g[b_]), GRIP_COL, 2, cv2.LINE_AA)
+                    for q_ in g:
+                        cv2.circle(disp, tuple(q_), 4, GRIP_COL, -1, cv2.LINE_AA)
         if calib[0] is not None:
             cv2.polylines(disp, [to_disp(calib[0].project(CORNERS_TABLE), scale).astype(np.int32)], True, (255, 200, 0), 2)
             cv2.drawMarker(disp, tuple(to_disp(calib[0].project([[0, 0, 0]]), scale)[0].astype(int)), (0, 200, 255), cv2.MARKER_CROSS, 16, 2)
@@ -572,7 +628,7 @@ def run(a, kin, real, proc, arm_of, links):
             v2 = shrink(frames[1], iw, ih)
             for hand in SIDES:
                 if hand in got:
-                    draw_hand(v2, to_disp(got[hand]["h2"]["img_px"], k2), COL[hand], tips=(4,) + GRIPS[grip_mode], thin=True)
+                    draw_hand_points(v2, to_disp(got[hand]["h2"]["img_px"], k2), COL[hand], points, grip_mode, thin=True)
             if calib[1] is not None:
                 cv2.polylines(v2, [to_disp(calib[1].project(CORNERS_TABLE), k2).astype(np.int32)], True, (255, 200, 0), 1)
             elif finders[1].last is not None:
@@ -602,7 +658,7 @@ def run(a, kin, real, proc, arm_of, links):
                     tips = {s: kin.fk(np.array(st[s]["q"], float))[0] + np.array([0, (1 if s == "left" else -1) * st[s].get("gap", a.arm_gap) / 2, 0]) for s in SIDES}
                     txt += f", grippers apart {np.linalg.norm(tips['left'] - tips['right']) * 100:.0f} cm (same is easiest)"
                 lines.append(txt)
-            lines.append(f"{fps:4.1f} fps  SPACE both  1 left  2 right  R rec  B start pose  TAB {GRIP_NAME[grip_mode]}")
+            lines.append(f"{fps:4.1f} fps  SPACE both  1 left  2 right  R rec  B start pose  TAB {MODE_NAME[(points, grip_mode)]}")
             lines.append(f"G grip:{'on' if follow_grip else 'off'} Y yaw:{'on' if follow_yaw else 'off'} [ ] squeeze {squeeze * 1000:.0f}mm  X delete  N new layout  C paper  Q quit")
         for i, w in enumerate(workers):
             if w.error is not None:
@@ -697,13 +753,14 @@ def run(a, kin, real, proc, arm_of, links):
             squeeze = min(0.05, squeeze + 0.005)
         elif key in GRIP_KEYS:
             squeeze_by[grip_mode] = squeeze
-            grip_mode = "pinch" if grip_mode == "whole" else "whole"
+            k_ = HAND_MODES.index((points, grip_mode)) if (points, grip_mode) in HAND_MODES else -1
+            points, grip_mode = HAND_MODES[(k_ + 1) % len(HAND_MODES)]
             squeeze = squeeze_by[grip_mode]
             if pair is not None:
-                pair.tips = GRIPS[grip_mode]
+                pair.set_mode(grip_mode, points)
             for h in hs.values():
                 h.smooth.reset()
-            stop_all(f"hand: {GRIP_NAME[grip_mode]}" + ("  (stopped - SPACE to resume)" if any_follow else ""))
+            stop_all(f"hand: {MODE_NAME[(points, grip_mode)]}" + ("  (stopped - SPACE to resume)" if any_follow else ""))
         elif key == ord("c"):
             stop_all("looking for the paper again")
             calib = [None, None]

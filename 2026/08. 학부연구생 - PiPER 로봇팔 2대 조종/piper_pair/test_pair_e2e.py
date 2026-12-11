@@ -220,7 +220,9 @@ def main():
         check("2 를 누르면 오른팔이 다시 따라감", rf[again].mean() > 0.95, f"{rf[again].mean():.2f}")
         jump = max(float(np.abs(np.diff(z[p_ + "q_cmd"], axis=0)).max()) for p_ in ("l_", "r_"))
         check("관절 명령이 튀지 않음", jump < 0.06, f"한 줄 최대 {math.degrees(jump):.1f}도")
-        check("두 팔이 닿은 적 없음 · 기록 중 손 21점 원본 있음", np.isfinite(z["l_tri3d"]).all(axis=(1, 2)).mean() > 0.5, f"{np.isfinite(z['l_tri3d']).all(axis=(1, 2)).mean():.2f}")
+        # 12/11: 손 9점(기본)이면 손목·엄지·검지 9점만 삼각측량해 기록하고 나머지 12점은 빈 값 (화면 점 21개는 l2·l2b 에 그대로 있음)
+        fin9 = np.isfinite(z["l_tri3d"][:, :9]).all(axis=(1, 2)).mean()
+        check("두 팔이 닿은 적 없음 · 기록 중 손 점 원본 있음 (손목·엄지·검지 9점)", fin9 > 0.5, f"{fin9:.2f}")
     check("키가 모두 먹음", len(done) == len(keys), str(log))
     for k, v in shots.items():
         cv2.imwrite(os.path.join(out, k + ".jpg"), v)

@@ -1,6 +1,7 @@
 """Point Policy 학습 (2026-11-27).
 
 자료: build_dataset.py 의 dataset.npz (초당 6 걸음, 로봇 점 5개·물체 점 K개·집게).
+로봇 점 개수와 묶음 이름(point_set)은 자료에서 읽어 정책 파일에 남긴다 (12/11).
 걸음 i 의 입력 = i−H+1 … i (앞이 모자라면 첫 값으로 채움), 정답 = i+1 … i+C 의 로봇 점·집게 (뒤가 모자라면 끝 값).
 위치는 자료 전체 평균·표준편차로 고르게 한다 (축마다). 논문 표 VII: Adam 1e-4, 묶음 64.
 
@@ -15,12 +16,11 @@ import numpy as np
 import torch
 
 from model import PointPolicy
-from points import N_ROBOT
 
 
 class Windows:
     def __init__(self, ds, hist, chunk):
-        self.R = ds["robot_pts"].astype(np.float32)          # (N, 5, 3)
+        self.R = ds["robot_pts"].astype(np.float32)          # (N, n_robot, 3)
         self.O = ds["obj_pts"].astype(np.float32)            # (N, K, 3)
         self.G = ds["grip"].astype(np.float32)
         ends = ds["episode_ends"]
@@ -40,7 +40,7 @@ class Windows:
     def batch(self, idx, rng=None, noise=0.0, shift=0.0):
         h, f = self.hi[idx], self.fi[idx]
         P = np.concatenate([self.R[h], self.O[h]], axis=2)    # (B, H, n, 3)
-        Y = self.R[f]                                         # (B, C, 5, 3)
+        Y = self.R[f]                                         # (B, C, n_robot, 3)
         if shift and rng is not None:                         # 장면 전체를 책상 위에서 조금 옮기기 (선택)
             d = rng.uniform(-shift, shift, (len(idx), 1, 1, 3)).astype(np.float32)
             d[..., 2] = 0
@@ -74,6 +74,8 @@ def main():
     ds = np.load(a.dataset)
     W = Windows(ds, a.hist, a.chunk)
     K = ds["obj_pts"].shape[1]
+    N_ROBOT = ds["robot_pts"].shape[1]
+    point_set = str(ds["point_set"]) if "point_set" in ds.files else "v1"     # 11/27 자료는 5점 (v1)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     net = PointPolicy(N_ROBOT, K, a.hist, a.chunk, a.d, a.layers).to(dev)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
@@ -101,7 +103,8 @@ def main():
                         "rmse_cm": round(cm, 2), "sec": round(time.time() - t0, 1)})
             print(json.dumps(log[-1]), flush=True)
     cfg = {k: getattr(a, k) for k in ("hist", "chunk", "d", "layers")}
-    cfg.update(n_robot=N_ROBOT, n_obj=int(K), mean=W.mean.tolist(), std=W.std.tolist(), dataset=a.dataset,
+    cfg.update(n_robot=int(N_ROBOT), n_obj=int(K), point_set=point_set,
+               rot=str(ds["rot"]) if "rot" in ds.files else "palm5", mean=W.mean.tolist(), std=W.std.tolist(), dataset=a.dataset,
                task=json.loads(str(ds["task"])), train=vars(a), samples=len(W))
     torch.save({"state": net.state_dict(), "cfg": cfg}, out / "policy.pt")
     (out / "train_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")

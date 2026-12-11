@@ -9,12 +9,20 @@ MediaPipe 의 '왼손·오른손' 표시는 옆에서 보는 카메라에서 자
   3) 새로 보일 때: 손가락이 굽는 쪽과 엄지 자리로 3D 손이 왼손인지 오른손인지 본다 (chirality). 12/1 확인: 11/18 실제 오른손 240장
      가운데 98.3% 가 맞았고, 이어서 투표하면 100%. 두 손이 다 새로 보이면 왼쪽(책상 +y)에 있는 손이 왼손이라는 것도 같이 본다.
 따라가는 중에는 왼손·오른손을 절대 바꾸지 않는다 (팔이 갑자기 상대 자리로 가지 않게). 손이 엇갈려도 이어 보기로 구분한다.
+
+12/11 points="paper9" (논문 Point Policy 처럼 손 9점: 손목·엄지 1~4·검지 5~8). 삼각측량·두 화면 어긋남·손 길이·왼오른 판단·방향을
+모두 이 9점으로만 한다. 손 길이는 손목 → 검지 뿌리를 가운데 손가락 뿌리 길이로 바꿔 같은 기준(PALM_*)을 쓰고,
+방향은 손마다 처음 잘 보인 10장면의 9점을 기준 손으로 삼아 기준 → 지금 손 회전(Kabsch)으로 기준 손의 손바닥 쪽·닫히는 줄을 돌린다.
+회전을 구하는 점 rot: base4 (기본) = 9점 중 손가락을 오므려도 거의 안 움직이는 손목·엄지 뿌리 둘·검지 뿌리,
+paper9 = 논문처럼 9점 모두. 12/9 진짜 두 손 녹화(366장면)에서 base4 는 장면 사이 방향 바뀜 가운데 6.7°·90% 23.5°,
+손은 그대로 두고 손가락만 1 cm 넘게 움직인 장면에서 90% 10.2° 였고, paper9 는 8.4°·30.4°, 14.4° 였다 (bench_points.py).
 """
 import itertools
 
 import numpy as np
 
-from geometry import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, THUMB_TIP, WRIST, StereoHand, backproject_height, hand_summary
+from geometry import (GRIPS, INDEX_MCP, INDEX_TIP, MIDDLE_MCP, PAPER9, PINKY_MCP, THUMB_CMC, THUMB_TIP, WRIST, StereoHand,
+                      backproject_height, hand_summary, hand_summary9, kabsch, palm_normal9)
 
 SIDES = ("left", "right")
 SIGN = {"left": -1.0, "right": 1.0}            # geometry.palm_normal 의 부호 (오른손 +1)
@@ -41,6 +49,10 @@ KEEP_S = 0.5                                   # 이 시간 안에 보던 손만
 MISS_COST = 3.0                                # 손 하나를 못 찾은 것으로 볼 때 값
 TIPS4 = (8, 12, 16, 20)
 MCPS = (5, 9, 13, 17)
+PALM9_SCALE = 1.0 / 1.025                      # 12/11 손목 → 검지 뿌리 × 이것 ≈ 손목 → 가운데 손가락 뿌리 (12/9 두 손 녹화 406 짝: 비 가운데 1.025, 5~95% 0.92~1.13)
+ROT_SETS = {"base4": (0, 1, 2, 5), "paper9": PAPER9}
+REF_N = 10                                     # 방향 기준 손: 두 화면 어긋남이 REF_ERR px 안이고 길이가 보통인 장면을 이만큼 모아 평균
+REF_ERR = 12.0
 
 
 def chirality(X):
@@ -57,6 +69,27 @@ def chirality(X):
     return float(np.clip(2 * curl + thumb, -1.0, 1.0))
 
 
+def chirality9(X):
+    """손 9점 → chirality 와 같은 뜻 (오른손 +1 쪽). 새끼 쪽 점이 없어서 손목·엄지 뿌리·검지 뿌리 면, 검지가 굽는 쪽, 엄지 끝이 있는 쪽."""
+    w = X[WRIST]
+    n = np.cross(X[THUMB_CMC] - w, X[INDEX_MCP] - w)
+    k = float(np.linalg.norm(n))
+    if k < 1e-9:
+        return 0.0
+    n = n / k
+    v = X[INDEX_TIP] - X[INDEX_MCP]
+    curl = float(v @ n) / max(float(np.linalg.norm(v)), 1e-6)
+    thumb = float((X[THUMB_TIP] - X[[WRIST, THUMB_CMC, INDEX_MCP]].mean(0)) @ n) / 0.06
+    return float(np.clip(2 * curl + thumb, -1.0, 1.0))
+
+
+def palm_length(X, points):
+    """짝이 그럴듯한지 볼 손 길이 (손목 → 가운데 손가락 뿌리, m). 9점이면 손목 → 검지 뿌리를 바꿔 씀."""
+    if points == "paper9":
+        return float(np.linalg.norm(X[INDEX_MCP] - X[WRIST])) * PALM9_SCALE
+    return float(np.linalg.norm(X[MIDDLE_MCP] - X[WRIST]))
+
+
 def dedupe(hands):
     """한 화면에서 같은 손을 두 번 찾은 것 빼기 (손 크기의 1/4 안에 겹침 → 점수 낮은 쪽)."""
     out = []
@@ -69,9 +102,13 @@ def dedupe(hands):
 
 
 class HandPair:
-    def __init__(self, calib1, calib2, grip="whole", max_err_px=25.0):
+    def __init__(self, calib1, calib2, grip="whole", max_err_px=25.0, points="all21", rot="base4"):
         self.calibs = (calib1, calib2)
-        self.stereo = StereoHand(calib1, calib2, grip, max_err_px)
+        self.points = points
+        self.rot = rot
+        self.stereo = StereoHand(calib1, calib2, "pinch" if points == "paper9" else grip, max_err_px, points)
+        self.ref = {s: None for s in SIDES}            # 12/11 paper9: 손마다 방향 기준 손 (9점 가운데 뺀 것, 손바닥 쪽, 닫히는 줄)
+        self.ref_buf = {s: [] for s in SIDES}
         self.last = {s: None for s in SIDES}           # {pinch, t}
         self.vote = {s: 0.0 for s in SIDES}            # 이 손이 자기 쪽 손이라는 표 (+ 맞음, − 반대쪽 손 같음)
         self.err = {s: None for s in SIDES}
@@ -91,6 +128,40 @@ class HandPair:
     def reset(self):
         self.last = {s: None for s in SIDES}
         self.vote = {s: 0.0 for s in SIDES}
+        self.ref = {s: None for s in SIDES}
+        self.ref_buf = {s: [] for s in SIDES}
+
+    def set_mode(self, grip, points):
+        """TAB: 손 모양 바꾸기 (12/11 paper9 ↔ 손 전체 ↔ 엄지·검지)."""
+        if points != self.points:
+            self.__init__(self.calibs[0], self.calibs[1], grip, self.stereo.max_err, points, self.rot)
+        else:
+            self.tips = GRIPS["pinch" if points == "paper9" else grip]
+
+    def _frame(self, side, c):
+        """paper9: 기준 손 → 지금 손 회전 (rot 의 점으로 Kabsch). 기준 손은 잘 보인 REF_N 장면의 9점을 첫 장면에 맞춰 돌린 평균
+        (논문의 '첫 장면 손'). 기준 손의 손바닥 쪽(palm_normal9)과 엄지 끝 → 검지 끝 줄을 이 회전으로 돌린 것이 지금 방향."""
+        ids = list(ROT_SETS[self.rot])
+        X = c["X"][list(PAPER9)]
+        if self.ref[side] is None:
+            if c["err"] < REF_ERR and not c["soft"]:
+                self.ref_buf[side].append(X)
+            if len(self.ref_buf[side]) < REF_N:
+                return None
+            b0 = self.ref_buf[side][0]
+            c0 = b0[ids] - b0[ids].mean(0)
+            al = []
+            for b in self.ref_buf[side]:
+                Rb = kabsch(b[ids] - b[ids].mean(0), c0)
+                al.append((Rb @ (b - b[ids].mean(0)).T).T)
+            ref9 = np.mean(al, axis=0)
+            full = np.full((21, 3), np.nan)
+            full[list(PAPER9)] = ref9
+            v = ref9[INDEX_TIP] - ref9[THUMB_TIP]
+            self.ref[side] = (ref9[ids] - ref9[ids].mean(0), palm_normal9(full, SIGN[side]), v / max(float(np.linalg.norm(v)), 1e-9))
+            self.ref_buf[side] = []
+        ref, n0, a0 = self.ref[side]
+        return kabsch(ref, X[ids] - X[ids].mean(0)), n0, a0
 
     def _candidates(self, hands1, hands2):
         out, reasons = [], []
@@ -101,7 +172,7 @@ class HandPair:
                     reasons.append("err %.0f px" % self.stereo.last_err if np.isfinite(self.stereo.last_err) else "err inf")
                     continue
                 X = r["tab21"]
-                ln = float(np.linalg.norm(X[MIDDLE_MCP] - X[WRIST]))
+                ln = palm_length(X, self.points)
                 # 12/9: 익힌 손 크기로 좁히지 않음 (진짜 손도 0.6~1.7 배로 흔들림)
                 if not (PALM_ODD[0] < ln < PALM_ODD[1]):
                     reasons.append("palm %.0f cm" % (ln * 100))
@@ -111,7 +182,7 @@ class HandPair:
                     continue
                 out.append({"i": i, "j": j, "X": X, "err": float(r["err_px"]), "pinch": r["pinch"], "palm_len": ln,
                             "odd": not (PALM_SOFT[0] < ln < PALM_SOFT[1]), "soft": not (PALM_LEN[0] < ln < PALM_LEN[1]),
-                            "chi": chirality(X), "h1": h1, "h2": h2})
+                            "chi": chirality9(X) if self.points == "paper9" else chirality(X), "h1": h1, "h2": h2})
         self.why = ", ".join(reasons[:3])
         return out
 
@@ -185,7 +256,10 @@ class HandPair:
                 best, best_cost = op, cost
         out = {}
         for s, c in best.items():
-            r = hand_summary(c["X"], self.stereo.tips, SIGN[s])
+            if self.points == "paper9":
+                r = hand_summary9(c["X"], SIGN[s], self._frame(s, c))
+            else:
+                r = hand_summary(c["X"], self.stereo.tips, SIGN[s])
             r.update(tab21=c["X"], err_px=c["err"], chi=c["chi"], h1=c["h1"], h2=c["h2"], palm_len=c["palm_len"])
             out[s] = r
             self.vote[s] = 0.95 * self.vote[s] + 0.05 * SIGN[s] * c["chi"]

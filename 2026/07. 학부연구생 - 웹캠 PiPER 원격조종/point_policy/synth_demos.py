@@ -38,11 +38,18 @@ _HAND_LOCAL = {
 }
 
 
-def hand21(center, R, gap):
-    """집기점·손 방향·손가락 사이 → 손 21점 (로봇 좌표)."""
+# 쥘 때 손가락 마디도 손끝을 조금 따라간다 (12/11, 어림값: 실제 손으로 잰 것 아님).
+# 다 쥐었을 때 (손가락 사이 10 → 5 cm) 마디가 옮겨 가는 거리 (m, 손 좌표). 엄지는 검지보다 덜 움직인다.
+_CURL = {2: (-0.004, 0.0, 0.0), 3: (-0.009, 0.002, 0.003),
+         6: (0.006, 0.004, 0.0), 7: (0.012, 0.006, 0.003)}
+
+
+def hand21(center, R, gap, curl=1.0):
+    """집기점·손 방향·손가락 사이 → 손 21점 (로봇 좌표). curl 0 이면 11/27 처럼 손끝만 움직임."""
     out = np.zeros((21, 3))
+    c = curl * float(np.clip((0.10 - gap) / 0.05, 0.0, 1.0))
     for i, p in _HAND_LOCAL.items():
-        out[i] = center + R @ np.asarray(p)
+        out[i] = center + R @ (np.asarray(p) + c * np.asarray(_CURL.get(i, (0.0, 0.0, 0.0))))
     out[4] = center + R @ np.array([gap / 2, 0.0, 0.0])        # 엄지 끝
     out[8] = center + R @ np.array([-gap / 2, 0.0, 0.0])       # 검지 끝
     return out
@@ -124,7 +131,7 @@ def script(task, cube_xy, pad_xy, rng, fps):
         elif prev_held:
             cube_c = np.r_[cube_c[:2], TABLE_Z + h]              # 놓으면 책상(판) 위로
         prev_held = hd
-        out.append((p, R, g, cube_c.copy()))
+        out.append((p, R, g, cube_c.copy(), yaw0 + wob[k]))
     return out
 
 
@@ -140,6 +147,7 @@ def main():
     ap.add_argument("--drop", type=float, default=0.03)
     ap.add_argument("--fps", type=float, default=None)
     ap.add_argument("--clear", action="store_true")
+    ap.add_argument("--curl", type=float, default=1.0, help="쥘 때 손가락 마디가 따라 굽는 정도 (0 = 11/27 처럼 손끝만)")
     a = ap.parse_args()
     task = load_task(a.task)
     fps = a.fps or task["record_fps"]
@@ -163,8 +171,8 @@ def main():
         hands = [np.zeros((T, 21, 2)), np.zeros((T, 21, 2))]
         objs = [np.zeros((T, 2, 2)), np.zeros((T, 2, 2))]
         pad_pt = np.r_[pad_xy, TABLE_Z]
-        for k, (p, R, g, cube_c) in enumerate(fr):
-            H = hand21(p, R, g)
+        for k, (p, R, g, cube_c, _) in enumerate(fr):
+            H = hand21(p, R, g, a.curl)
             O = np.array([cube_c + [0, 0, task["cube_size"] / 2], pad_pt])
             for c in range(2):
                 hands[c][k] = project(cals[c], H, a.hand_px)
@@ -176,12 +184,12 @@ def main():
         np.savez_compressed(ep / "objects2d.npz", cam0=objs[0], cam1=objs[1],
                             vis0=np.ones((T, 2), bool), vis1=np.ones((T, 2), bool))
         np.save(ep / "times.npy", np.arange(T) / fps)
-        gt = np.array([np.r_[p, g, c] for p, R, g, c in fr])
-        np.save(ep / "truth.npy", gt)                     # 가짜만: 참 집기점(3)·손가락 사이(1)·정육면체 가운데(3)
+        gt = np.array([np.r_[p, g, c, yaw] for p, R, g, c, yaw in fr])
+        np.save(ep / "truth.npy", gt)                     # 가짜만: 참 집기점(3)·손가락 사이(1)·정육면체 가운데(3)·손 yaw(1, rad)
         save_meta(ep, {"source": "synthetic", "task": task["name"], "fps": fps, "n_frames": T,
                        "calib": cal_d, "cube_xy": cube_xy.tolist(), "pad_xy": pad_xy.tolist(),
                        "object_points": [op["name"] for op in task["object_points"]],
-                       "noise": {"hand_px": a.hand_px, "obj_px": a.obj_px, "drop": a.drop}})
+                       "noise": {"hand_px": a.hand_px, "obj_px": a.obj_px, "drop": a.drop}, "curl": a.curl})
     print(f"가짜 시범 {a.n}개 → {out}")
 
 

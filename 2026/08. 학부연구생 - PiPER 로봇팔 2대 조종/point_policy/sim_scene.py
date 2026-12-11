@@ -26,6 +26,12 @@ SITE = "gripper0_grip_site"
 KP = np.array([120.0, 120.0, 120.0, 30.0, 30.0, 20.0])
 KD = np.array([8.0, 8.0, 8.0, 2.0, 2.0, 1.0])
 GRIP_OPEN = 0.035
+# 그림용 살색 손 (12/11, hand=True 일 때만): 손 21점 사이 캡슐 (webcam_piper/test_pair_e2e.py 와 같은 굵기)
+HAND_LINKS = [(0, 1, .016), (1, 2, .014), (2, 3, .011), (3, 4, .0095), (0, 5, .016), (5, 6, .0105), (6, 7, .0095),
+              (7, 8, .0085), (0, 9, .017), (9, 10, .011), (10, 11, .0095), (11, 12, .0085), (0, 13, .017), (13, 14, .0105),
+              (14, 15, .009), (15, 16, .0085), (0, 17, .016), (17, 18, .0095), (18, 19, .0085), (19, 20, .0075),
+              (5, 9, .014), (9, 13, .014), (13, 17, .013), (1, 5, .013)]
+HAND_GROUP = 3
 
 
 def _mat_to_quat(R):
@@ -55,9 +61,10 @@ def cv_camera(calib, task):
 
 
 class PiperSim:
-    def __init__(self, task, cams=None, physics_dt=0.002, ik="numpy", offscreen=(1920, 1080)):
+    def __init__(self, task, cams=None, physics_dt=0.002, ik="numpy", offscreen=(1920, 1080), hand=False):
         """cams: {이름: (위치, 사원수, 세로 시야각)} 더 붙일 카메라. 'front' 는 늘 있다.
-        ik: "numpy" (webcam_piper piper_kin, 위치 먼저) 또는 "placo" (placo_ik.PlacoIK, QP, point_policy/.venv 필요)."""
+        ik: "numpy" (webcam_piper piper_kin, 위치 먼저) 또는 "placo" (placo_ik.PlacoIK, QP, point_policy/.venv 필요).
+        hand: 그림용 살색 손 (부딪히지 않는 mocap 캡슐, 그리기 무리 3). set_hand 로 옮기고 render(show=...) 로 보이기."""
         self.task = task
         spec = mujoco.MjSpec.from_file(str(ROBOT_XML))
         # robot_full.xml 에는 각도 단위가 없어 MuJoCo 가 '도'로 읽는다 (관절 한계 ±2.6 → ±2.6°). 라디안으로 (11/27)
@@ -92,6 +99,12 @@ class PiperSim:
                       fovy=46)
         wb.add_camera(name="top", pos=[0.28, 0.0, 1.75], quat=look_at([0.28, 0.0, 1.75], [0.28, 0.0, 0.9], up=(1, 0, 0)),
                       fovy=45)
+        if hand:
+            for i in range(len(HAND_LINKS) + 1):
+                b = wb.add_body(name=f"hand{i}", mocap=True, pos=[0, 0, -5])
+                r, hl = (HAND_LINKS[i][2], 0.02) if i < len(HAND_LINKS) else (0.026, 0.11)
+                b.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, size=[r, hl, 0], rgba=[.86, .66, .54, 1],
+                           contype=0, conaffinity=0, group=HAND_GROUP)
         self.cam_sizes = {}
         for name, (pos, quat, fovy, *size) in (cams or {}).items():
             wb.add_camera(name=name, pos=list(pos), quat=list(quat), fovy=float(fovy))
@@ -122,6 +135,8 @@ class PiperSim:
         self.closed = False
         self.renderers = {}
         self.t = 0.0
+        self.has_hand = hand
+        self._vopts = {}
 
     # ───────── 장면 ─────────
     def reset(self, cube_xy, pad_xy, q0=None, settle=0.3):
@@ -216,18 +231,51 @@ class PiperSim:
     def cube_lifted(self):
         return bool(self.cube_pos()[2] > TABLE_Z + self.cube_h + 0.02)
 
-    def render(self, cam="front", w=640, h=480):
+    def set_hand(self, X21):
+        """그림용 손을 21점 (로봇 좌표) 자리에. None 이면 치움. 캡슐 길이는 점 사이 거리에 맞춘다."""
+        m, d = self.model, self.data
+        for i in range(len(HAND_LINKS) + 1):
+            k = m.body(f"hand{i}").mocapid[0]
+            if X21 is None:
+                d.mocap_pos[k] = [0, 0, -5]
+                continue
+            if i < len(HAND_LINKS):
+                a, b = X21[HAND_LINKS[i][0]], X21[HAND_LINKS[i][1]]
+            else:                                                   # 손바닥: 손목 → 가운뎃손가락 뿌리 쪽 굵은 캡슐
+                a, b = X21[0], X21[0] + 0.85 * (X21[9] - X21[0])
+            z = (b - a) / max(1e-9, np.linalg.norm(b - a))
+            q = np.zeros(4)
+            mujoco.mju_quatZ2Vec(q, z)
+            d.mocap_pos[k], d.mocap_quat[k] = 0.5 * (a + b), q
+            m.geom_size[m.body(f"hand{i}").geomadr[0]][1] = 0.5 * float(np.linalg.norm(b - a))
+        mujoco.mj_forward(m, d)
+
+    def render(self, cam="front", w=640, h=480, show=("robot",)):
+        """show: "robot" (로봇 팔), "hand" (그림용 손) 중 보일 것."""
         key = (w, h)
         if key not in self.renderers:
             self.renderers[key] = mujoco.Renderer(self.model, h, w)
         r = self.renderers[key]
-        if not hasattr(self, "_vopt"):
+        sk = tuple(sorted(show))
+        if sk not in self._vopts:
             # 로봇 충돌 모양(무리 0)과 사이트(집게 끝 표시 등)는 그림에서 숨긴다
-            self._vopt = mujoco.MjvOption()
-            self._vopt.geomgroup[0] = 0
-            self._vopt.sitegroup[:] = 0
-        r.update_scene(self.data, camera=cam, scene_option=self._vopt)
+            o = mujoco.MjvOption()
+            o.geomgroup[0] = 0
+            o.geomgroup[1] = int("robot" in show)
+            o.geomgroup[HAND_GROUP] = int("hand" in show)
+            o.sitegroup[:] = 0
+            self._vopts[sk] = o
+        r.update_scene(self.data, camera=cam, scene_option=self._vopts[sk])
         return r.render()
+
+    def project(self, cam, P, w, h):
+        """로봇 좌표 점 (N×3) → 그 카메라 그림 (w×h) 의 px (N×2). render 와 같은 핀홀 (MuJoCo 카메라: −z 가 앞, y 가 위)."""
+        m, d = self.model, self.data
+        cid = m.camera(cam).id
+        pos, R = d.cam_xpos[cid], d.cam_xmat[cid].reshape(3, 3)
+        f = 0.5 * h / math.tan(math.radians(float(m.cam_fovy[cid])) / 2)
+        v = (np.asarray(P, np.float64) - pos) @ R
+        return np.c_[w / 2 + f * v[:, 0] / -v[:, 2], h / 2 - f * v[:, 1] / -v[:, 2]]
 
     def close(self):
         for r in self.renderers.values():
