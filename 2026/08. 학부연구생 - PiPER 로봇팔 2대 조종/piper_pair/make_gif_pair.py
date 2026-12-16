@@ -106,7 +106,7 @@ def frames_of(path, w, h, fps, title, speed=1.0):
     """장면 그림을 하나씩 내어 준다 (4K 를 다 모아 두면 메모리가 모자람)."""
     z = np.load(path, allow_pickle=True)
     cw, ch = cam_size(path)
-    hands = "l_lm2d" in z.files
+    hands = any(k in z.files and np.isfinite(np.asarray(z[k], float)).any() for k in ("l_lm2d", "r_lm2d"))   # 12/16 각본 손(점 없음)이면 빈 칸을 안 그림
     boxes = {sx: hand_box(z, sx, cw, ch, 4 / 3) for sx in ("", "_b")} if hands else {}
     scene = "bar" if "sim_bar" in z.files else "cubes"
     m = model(scene, w, h)

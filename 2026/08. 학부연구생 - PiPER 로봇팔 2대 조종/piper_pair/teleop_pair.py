@@ -11,7 +11,7 @@
 키 (카메라 창)
   SPACE 두 팔 따라가기 켜기 / 하나라도 켜져 있으면 모두 멈춤      1 왼팔만   2 오른팔만
   R 기록 시작/끝 (두 팔을 한 파일로)   X 방금 기록 지우기   B 두 팔 처음 자세   N 물체 새 자리 (시뮬)
-  TAB 손 모양 (손 전체 ↔ 엄지·검지)   G 그리퍼   Y 손 돌림   [ ] 집게 약하게·세게   C 종이 다시 찾기   Q 끝
+  TAB 손 모양 (손 전체 ↔ 엄지·검지)   G 그리퍼   Y 손 돌림   O 집게 방향 (손목 돌림 ↔ 손바닥)   [ ] 집게 약하게·세게   C 종이 다시 찾기   Q 끝
 안전
   - 손을 1초 넘게 놓친 팔은 멈춘다 (다른 팔은 계속). 카메라 프로그램이 0.5초 넘게 말이 없으면 두 팔 다 멈춘다.
   - 두 팔이 2 cm 안으로 가까워지면 더 다가가지 않고, 8 cm 안에서는 느려진다 (pair_guard.py).
@@ -59,6 +59,7 @@ SKEW_S = 0.018                              # 두 카메라 사진이 이 안에
 WAIT_S = 0.05                               # 짝이 안 맞아도 이만큼 지나면 있는 것으로 잰다
 DRAW_S = 0.02                               # 화면 그리기 간격 (손 재기·보내기가 먼저)
 HAND_MODES = (("paper9", "pinch"), ("all21", "whole"), ("all21", "pinch"))     # TAB 차례 (12/11)
+ORIENT_NAME = {"twist": "wrist", "palm": "palm"}            # 12/16 화면 표시
 MODE_NAME = {("paper9", "pinch"): "9 POINTS (PAPER)", ("all21", "whole"): "WHOLE HAND", ("all21", "pinch"): "THUMB+INDEX"}
 TIP_COL = {4: (0, 140, 255), 8: (0, 215, 255)}                               # 엄지 끝 주황, 검지 끝 노랑 (BGR, point_policy 그림과 같음)
 GRIP_COL = (255, 230, 0)                                                     # 손이 가리키는 집게 점 (하늘색)
@@ -82,8 +83,15 @@ def draw_hand_points(img, px, color, points, grip_mode, thin=False):
             cv2.circle(img, tuple(q[i]), 2 if thin else 4, color, -1, cv2.LINE_AA)
 
 
-def grip_points(m, down_only=False):
-    """손 측정 → 그 손이 가리키는 집게 점 5개 (책상 좌표). 팔 쪽과 같은 식으로 방향을 만든다 (mapping.orient_from)."""
+def grip_points(m, down_only=False, orient="palm"):
+    """손 측정 → 그 손이 가리키는 집게 점 5개 (책상 좌표). 팔 쪽과 같은 식으로 방향을 만든다 (mapping.orient_from).
+    12/16 orient twist: 집게는 아래, 닫히는 줄은 좌우(처음 자세 B 와 같음)에서 손목 돌림만큼 돌린 것 (팔 쪽은 SPACE 때 자세가 기준)."""
+    if orient == "twist" and m.get("twist") is not None:
+        tw = float(m["twist"])
+        R = np.column_stack([[math.sin(tw), math.cos(tw), 0.0], [math.cos(tw), -math.sin(tw), 0.0], [0.0, 0.0, -1.0]])
+        w = 0.5 * min(float(m["gap"]), 0.10)
+        off = np.array([[0, 0, 0], [w, 0, 0], [-w, 0, 0], [0, 0, -0.08], [0, 0.04, -0.04]], float)
+        return np.asarray(m["pinch"], float) + off @ R.T
     a = np.array([0.0, 0.0, -1.0]) if down_only or m.get("normal") is None else approach_from_palm(m["normal"])
     try:
         R = orient_from(a, m.get("axis"))
@@ -117,6 +125,9 @@ def parse(argv=None):
                     help="손 9점일 때 손 회전을 구할 점: base4 = 손목·엄지 뿌리 둘·검지 뿌리 (기본, 손가락을 오므려도 덜 돎), paper9 = 9점 모두 (논문)")
     ap.add_argument("--squeeze", type=float, default=None)
     ap.add_argument("--down-only", action="store_true", help="집게는 늘 아래를 보고 돌림만 따라감")
+    ap.add_argument("--orient", choices=["twist", "palm"], default="twist",
+                    help="집게 방향: twist = 손목을 돌린 만큼 집게가 제 축 둘레로 돎, 향하는 쪽은 처음 그대로 (12/16 기본, 손 9점일 때), "
+                         "palm = 손바닥이 향한 쪽으로 집게를 눕힘 (11/23). O 키로 바꿈")
     ap.add_argument("--still-mm", type=float, default=3.0)
     ap.add_argument("--no-steady", action="store_true")
     ap.add_argument("--max-err", type=float, default=25.0, help="두 화면이 이보다(px, 가로 1280 화면 기준) 어긋나면 그 손은 안 씀")
@@ -434,6 +445,7 @@ def run(a, kin, real, proc, arm_of, links):
         squeeze_by[grip_mode] = a.squeeze
     squeeze = squeeze_by[grip_mode]
     follow_grip = follow_yaw = True
+    orient = a.orient                                   # 12/16 O 키: twist ↔ palm
     pair = None
     hs = {s: HandSide(a, s) for s in SIDES}                   # 손마다
     seen = None                                               # 12/11 마지막으로 잰 손 (시각, 결과): 그리기는 이것으로 (새 사진 짝이 없는 박자에도 손이 보이게)
@@ -584,7 +596,8 @@ def run(a, kin, real, proc, arm_of, links):
             links[s].send(hand=hand_packet(h.meas, a.down_only), follow=int(h.follow and ready), rec=int(rec_req), grip=int(follow_grip),
                           yawf=int(follow_yaw), sq=round(squeeze, 4), ygm=GRIP_YGM[grip_mode],
                           ypref=round(math.radians(-60 if hand == "right" else 60), 4), disc=disc_n, home=home_n, nl=nl_n, halt=halt_n, bye=0,
-                          gm=int(grip_mode == "pinch"), src=(2 if h.raw is not None else 0), **extra)
+                          gm=int(grip_mode == "pinch"), src=(2 if h.raw is not None else 0),
+                          om=orient, tw=(None if h.meas is None or h.meas.get("twist") is None else round(float(h.meas["twist"]), 4)), **extra)
         # ── 그리기 (보내기가 끝난 뒤, 밀리면 건너뜀) ──
         with cond:
             behind = any(w.out[2] != n_seen[i] for i, w in enumerate(workers)) and fuse
@@ -606,7 +619,7 @@ def run(a, kin, real, proc, arm_of, links):
             if hand in got:
                 draw_hand_points(disp, to_disp(got[hand]["h1"]["img_px"], scale), COL[hand], points, grip_mode)
                 m = hs[hand].meas
-                G = grip_points(m, a.down_only) if m is not None and calib[0] is not None else None
+                G = grip_points(m, a.down_only, orient) if m is not None and calib[0] is not None else None
                 if G is not None:                              # 12/11 손이 가리키는 집게 점 (선으로 이음)
                     g = np.round(to_disp(calib[0].project(G), scale)).astype(int)
                     for a_, b_ in GRIP_PTS_EDGES:
@@ -661,7 +674,7 @@ def run(a, kin, real, proc, arm_of, links):
                     txt += f", grippers apart {np.linalg.norm(tips['left'] - tips['right']) * 100:.0f} cm (same is easiest)"
                 lines.append(txt)
             lines.append(f"{fps:4.1f} fps  SPACE both  1 left  2 right  R rec  B start pose  TAB {MODE_NAME[(points, grip_mode)]}")
-            lines.append(f"G grip:{'on' if follow_grip else 'off'} Y yaw:{'on' if follow_yaw else 'off'} [ ] squeeze {squeeze * 1000:.0f}mm  X delete  N new layout  C paper  Q quit")
+            lines.append(f"G grip:{'on' if follow_grip else 'off'} Y yaw:{'on' if follow_yaw else 'off'} O turn:{ORIENT_NAME[orient]} [ ] squeeze {squeeze * 1000:.0f}mm  X delete  N new layout  C paper  Q quit")
         for i, w in enumerate(workers):
             if w.error is not None:
                 lines.append(f"camera {i + 1}: hand finder stopped - press Q and start again")
@@ -749,6 +762,9 @@ def run(a, kin, real, proc, arm_of, links):
             follow_grip = not follow_grip
         elif key == ord("y"):
             follow_yaw = not follow_yaw
+        elif key == ord("o"):
+            orient = "palm" if orient == "twist" else "twist"
+            stop_all(f"turn: {ORIENT_NAME[orient]}" + ("  (stopped - SPACE to resume)" if any_follow else ""))
         elif key == ord("["):
             squeeze = max(0.0, squeeze - 0.005)
         elif key == ord("]"):

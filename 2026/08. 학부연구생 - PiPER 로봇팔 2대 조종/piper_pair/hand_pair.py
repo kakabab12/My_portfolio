@@ -22,7 +22,7 @@ import itertools
 import numpy as np
 
 from geometry import (GRIPS, INDEX_MCP, INDEX_TIP, MIDDLE_MCP, PAPER9, PINKY_MCP, THUMB_CMC, THUMB_TIP, WRIST, StereoHand,
-                      backproject_height, hand_summary, hand_summary9, kabsch, palm_normal9)
+                      backproject_height, hand_summary, hand_summary9, kabsch, palm_normal9, twist_about)
 
 SIDES = ("left", "right")
 SIGN = {"left": -1.0, "right": 1.0}            # geometry.palm_normal 의 부호 (오른손 +1)
@@ -158,9 +158,11 @@ class HandPair:
             full = np.full((21, 3), np.nan)
             full[list(PAPER9)] = ref9
             v = ref9[INDEX_TIP] - ref9[THUMB_TIP]
-            self.ref[side] = (ref9[ids] - ref9[ids].mean(0), palm_normal9(full, SIGN[side]), v / max(float(np.linalg.norm(v)), 1e-9))
+            u = ref9[INDEX_MCP] - ref9[WRIST]                     # 12/16 손목 돌림의 축: 기준 손의 손목 → 검지 뿌리
+            self.ref[side] = (ref9[ids] - ref9[ids].mean(0), palm_normal9(full, SIGN[side]), v / max(float(np.linalg.norm(v)), 1e-9),
+                              u / max(float(np.linalg.norm(u)), 1e-9))
             self.ref_buf[side] = []
-        ref, n0, a0 = self.ref[side]
+        ref, n0, a0 = self.ref[side][:3]
         return kabsch(ref, X[ids] - X[ids].mean(0)), n0, a0
 
     def _candidates(self, hands1, hands2):
@@ -257,7 +259,10 @@ class HandPair:
         out = {}
         for s, c in best.items():
             if self.points == "paper9":
-                r = hand_summary9(c["X"], SIGN[s], self._frame(s, c))
+                fr = self._frame(s, c)
+                r = hand_summary9(c["X"], SIGN[s], fr)
+                if fr is not None:                                  # 12/16 손 길이 축 둘레로 기준 손에서 돈 각 (손목 돌림)
+                    r["twist"] = twist_about(fr[0], self.ref[s][3])
             else:
                 r = hand_summary(c["X"], self.stereo.tips, SIGN[s])
             r.update(tab21=c["X"], err_px=c["err"], chi=c["chi"], h1=c["h1"], h2=c["h2"], palm_len=c["palm_len"])

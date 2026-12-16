@@ -29,6 +29,13 @@
   처음 자세가 가상 팔 모델로는 책상 높이 하한(min_z)보다 낮게 나오면 (11/23 저장 자세: −0.8 cm) 모델 책상 높이가 그만큼 틀린 것으로 보고
   하한을 3 cm 까지 내려 준다. 종이 + 기준 (예전): --start paper.
 
+손목 돌림 (12/16, 사용자: "손목 돌리면 그리퍼도 손목에 따라서 움직이게 해줘. 가로로 된 물체가 안 잡혀"):
+  orient = "twist" (teleop_pair 기본) 면 손바닥 방향 대신 meas["twist"] 를 쓴다. twist = 손이 손 길이 축(손목 → 검지 뿌리) 둘레로
+  기준 손에서 돈 각 (hand_pair, 손가락을 오므려도 덜 움직이는 네 점의 회전에서 뽑음). SPACE 뒤 처음 받은 twist 를 0 으로 삼고,
+  집게를 똑바로 아래로 세우고, 그때 집게가 닫히던 방향에서 같은 각만큼 돌린다 (손 길이 축 ↔ 집게가 향하는 쪽, 오른손 법칙).
+  똑바로 아래는 잡을 자리 어디서나 팔이 낼 수 있고(6번 관절만 돎), 손가락 높이가 그대로라 책상 가까이에서도 막히지 않는다. 손가락 사이(yaw_gap_min)로 막지 않는다
+  (네 점이 손가락과 따로라서). 6번 관절 끝은 예전처럼 팔 방향 ±yaw_limit 에서 멈춤. 손바닥 방향(11/23)은 orient = "palm".
+
 VR 손잡이 (11/17, vr_handle.py): step_robot 은 로봇 좌표 목표를 바로 받는다 (사람 손 → 로봇 바꾸기는 vr_handle 이 함).
   작업 상자·속도·관절 제한·역기구학은 같고, 집게 방향은 한 박자에 도는 양을 제한해 따라가기를 켤 때 손목이 휙 돌지 않게 한다.
 """
@@ -37,7 +44,7 @@ import math
 import numpy as np
 
 from geometry import PINCH_H0
-from piper_kin import HOME_Q, TABLE_Z, grip_orientation
+from piper_kin import HOME_Q, TABLE_Z, grip_orientation, rot_z
 from robots import GRIP_MAX
 
 
@@ -140,6 +147,9 @@ class Mapper:
         self.follow_yaw = True
         self.follow_grip = True
         self.follow_tilt = True                                      # 11/23 손바닥 방향 따라 집게를 옆·위로 (--down-only 면 끔)
+        self.orient = "palm"                                         # 12/16 "twist" 면 손목 돌림만큼 집게를 제 축 둘레로 (teleop_pair 기본)
+        self._tw0 = self._tw_mat0 = self._tw_yaw0 = None
+        self._tw_d = 0.0
         self.tilt_fresh = True
         self.blocked = False                                         # 11/23 팔 마디가 책상에 닿을 자세라 이 박자는 안 움직임
         self.min_link_z = 0.01                                       # 팔 마디가 책상 위 이만큼은 떠 있어야 (m)
@@ -195,7 +205,8 @@ class Mapper:
         """meas = 거른 손 측정 dict(pinch, yaw, gap) 또는 None(손 못 찾음). 돌려줌 (관절 목표, 집게 폭).
         ik_iters: 한 박자에 역기구학 반복 수. 박자가 빠르면(연구실 PC 100 Hz) 10 이면 된다 (앞 박자 답에서 이어 풀기 때문)."""
         dt = float(np.clip(dt, 1e-3, 0.2))
-        tilt = self.follow_tilt and meas is not None and meas.get("normal") is not None
+        twist = self.orient == "twist" and meas is not None and meas.get("twist") is not None
+        tilt = not twist and self.follow_tilt and meas is not None and meas.get("normal") is not None
         if follow and meas is not None:
             if self.hold_start:                                                    # SPACE 뒤 처음 받은 손 = 지금 집게 끝
                 if self._anchor is None:
@@ -203,7 +214,9 @@ class Mapper:
                 goal = self.clip_robot(self._start_tip + self.gain * (np.asarray(meas["pinch"], np.float64) - self._anchor))
             else:
                 goal = self.human_to_robot(meas["pinch"])
-            if tilt and self.follow_yaw:
+            if twist and self.follow_yaw:
+                self.goal_mat = self.twist_goal(meas, goal)
+            elif tilt and self.follow_yaw:
                 self.goal_mat = self.tilt_goal(meas, goal)
             elif self.follow_yaw and meas["gap"] > self.yaw_gap_min:
                 y = meas["yaw"] - self.yaw0
@@ -240,10 +253,10 @@ class Mapper:
             yaw_d = self.cur_yaw                                     # 손을 놓치거나 멈춤이면 그 자리
             self.desired = self.cur.copy()
             self._pkt = None                                         # 다시 잡으면 그 자리에서 새로 시작 (끊긴 시간은 간격에 안 넣음)
-        if tilt or not self.follow_tilt_off_path():
+        if tilt or twist or not self.follow_tilt_off_path():
             # 11/23 손바닥 방향: 집게 방향은 행렬로 돌리고, 옆·위로 세운 만큼 집게 끝 목표를 들어 올린다
             mz = self.box_lo[2] - self.floor_drop - TABLE_Z
-            if follow and meas is not None and tilt:
+            if follow and meas is not None and (tilt or (twist and self.follow_yaw)):
                 nxt = rotate_toward(self.cur_mat, self.goal_mat, self.max_yaw_rate * dt)
                 # 먼저 올라가고 나서 돈다: 다음 방향이 지금 높이로는 책상에 닿으면 이 박자는 돌지 않는다
                 need_nxt, need_now = min_height_for(nxt, TABLE_Z, mz), min_height_for(self.cur_mat, TABLE_Z, mz)
@@ -258,7 +271,7 @@ class Mapper:
         if n > lim:
             step *= lim / n
         self.cur = self.cur + step
-        if tilt or not self.follow_tilt_off_path():
+        if tilt or twist or not self.follow_tilt_off_path():
             q = self.kin.ik(self.cur, self.cur_mat, self.q_cmd, iters=ik_iters)
         else:
             self.cur_yaw += float(np.clip(yaw_d - self.cur_yaw, -self.max_yaw_rate * dt, self.max_yaw_rate * dt))
@@ -294,8 +307,29 @@ class Mapper:
         return self.q_cmd.copy(), self.width
 
     def follow_tilt_off_path(self):
-        """예전 길(집게는 늘 아래, yaw 만)로 가는지: 손바닥 따라가기를 껐거나, 아직 손바닥 방향을 한 번도 받지 못했을 때."""
+        """예전 길(집게는 늘 아래, yaw 만)로 가는지: 손바닥 따라가기를 껐거나, 아직 손바닥 방향을 한 번도 받지 못했을 때.
+        손목 돌림(orient twist)은 손목 돌림 기준을 받은 뒤로는 늘 행렬 길."""
+        if self.orient == "twist" and self._tw0 is not None:
+            return False
         return (not self.follow_tilt) or self.tilt_fresh
+
+    def twist_goal(self, meas, goal_pos):
+        """손목 돌림 → 집게 목표 방향 (12/16). 집게는 똑바로 아래, 닫히는 줄의 방향(yaw)은 처음 받은 twist 때 집게의 닫히는 줄
+        (hold_start 면 SPACE 때 자세)에서 손이 돈 만큼 (손 길이 축 +d ↔ 아래 축 +d = 세계 yaw −d, 둘 다 오른손 법칙).
+        똑바로 아래로 세우는 까닭: 잡을 자리 18곳 × 손목 ±45·±90° (72가지) 에서 이 방향은 모두 팔이 냈고 (6번 관절 ≈ 손목 돌림),
+        B 처럼 16° 기운 채 수직축으로 돌리면 20가지, 제 축으로 돌리면 48가지를 못 냈다 (12/16 역기구학으로 잼).
+        그래서 SPACE 뒤 첫 손에서 B 의 16° 기울기가 천천히 펴진다 (도는 속도 제한 안에서, 예전 --down-only 길과 같음).
+        6번 관절 끝에서 멈추게 팔 방향 ±yaw_limit 으로 자른다. yaw 를 이어진 값으로 따라가서 반대쪽 끝으로 휙 넘어가지 않는다."""
+        tw = float(meas["twist"])
+        if self._tw0 is None:
+            self._tw0, self._tw_d = tw, 0.0
+            self._tw_mat0 = (self._start_mat if self.hold_start else self.cur_mat).copy()
+            y0 = math.atan2(self._tw_mat0[1, 0], self._tw_mat0[0, 0]) - math.pi / 2
+            j1 = math.atan2(goal_pos[1], goal_pos[0])
+            self._tw_yaw0 = j1 + math.remainder(y0 - j1, 2 * math.pi)
+        self._tw_d += math.remainder(tw - self._tw0 - self._tw_d, 2 * math.pi)
+        j1 = math.atan2(goal_pos[1], goal_pos[0])
+        return grip_orientation(float(np.clip(self._tw_yaw0 - self._tw_d, j1 - self.yaw_limit, j1 + self.yaw_limit)))
 
     def tilt_goal(self, meas, goal_pos):
         """손바닥 방향·엄지 → 손가락 줄 → 집게 목표 방향 (11/23). 180° 같은 모양 둘 중 바로 전 목표에 가까운 쪽 (처음은 지금 집게 방향).
@@ -384,6 +418,8 @@ class Mapper:
         self._pkt = None
         # 11/23 오후 hold_start: 다음에 받은 손이 기준. 처음 자세가 작업 상자·높이 하한 밖이어도 그 자리에서 움직이지 않게 넓힌다
         self._anchor = self._hand0 = self._hand_prev = self._gap0 = None
+        self._tw0 = self._tw_mat0 = self._tw_yaw0 = None          # 12/16 손목 돌림 기준도 다음 손에서 새로
+        self._tw_d = 0.0
         self._start_tip, self._start_mat = self.cur.copy(), self.cur_mat.copy()
         self._keep_mat = self.grip_hold = self.hold_start
         self.floor_drop = 0.0

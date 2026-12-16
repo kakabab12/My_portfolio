@@ -6,6 +6,7 @@ teleop_pair.py 와 똑같은 신호(팔마다 손 위치·돌림·손가락 사�
   --script cross   두 손을 가운데로 모아 서로 엇갈리게: 두 팔이 닿지 않고 멈추는지 (부딪힘 막기 시험)
   --script home    가운데에서 만난 채로 B 를 눌러 두 팔이 처음 자세로 돌아가는지
   --replay data/20261116_171538/ep_000.npz   녹화한 오른손을 오른팔에, 좌우로 뒤집어 왼팔에
+  --twist          12/16 손 돌림을 '손목 돌림'(om=twist, tw) 으로 보냄: 집게를 똑바로 아래로 세우고 손목 돌린 만큼 돌림 (teleop_pair 기본)
   webcam_piper/.venv/bin/python webcam_piper/fake_pair.py --script cubes --episodes 3 --viewer
 """
 import argparse
@@ -29,8 +30,8 @@ SIGN = {"left": 1.0, "right": -1.0}
 
 
 class Hands:
-    def __init__(self, links, hz=25.0, sq=0.025):
-        self.links, self.hz, self.sq = links, hz, sq
+    def __init__(self, links, hz=25.0, sq=0.025, twist=False):
+        self.links, self.hz, self.sq, self.twist = links, hz, sq, twist
         self.home_n = self.disc_n = self.rec = 0
         self.follow = {s: 0 for s in SIDES}
         self.st = {s: None for s in SIDES}
@@ -39,9 +40,12 @@ class Hands:
         hands = hands or {}
         for s in SIDES:
             h = hands.get(s)
+            tw = {}
+            if self.twist:                                  # 12/16 손 돌림 yaw → 손목 돌림 (세계 yaw +a = 손 길이 축 둘레 −a)
+                tw = {"om": "twist", "tw": (None if not h else round(-float(h[3]), 4))}
             self.links[s].send(hand=h, follow=self.follow[s], rec=self.rec, grip=1, yawf=1, sq=self.sq, ygm=0.05,
                                ypref=(-1.047 if s == "right" else 1.047), disc=self.disc_n, home=self.home_n, bye=bye, gm=0,
-                               src=2 if h else 0)
+                               src=2 if h else 0, **tw)
             st = self.links[s].poll()
             if st:
                 self.st[s] = st
@@ -190,7 +194,8 @@ def script_bar(h, a):
         px, py = lay["pad_bar"]
         at = lambda x, y, z: {s: (x, y + SIGN[s] * half, z) for s in SIDES}     # noqa: E731
         up, gz, pz = TABLE_Z + 0.10, TABLE_Z + 0.02, TABLE_Z + 0.03
-        yw = {"left": math.pi / 2, "right": -math.pi / 2}                        # 집게가 앞뒤(x)로 닫히게 손을 90° 돌림 (왼손·오른손 반대쪽)
+        r_ = math.radians(a.bar_turn)
+        yw = {"left": r_, "right": -r_}                                          # 집게가 앞뒤(x)로 닫히게 손을 90° 돌림 (왼손·오른손 반대쪽)
         wps = [(at(bx, by, up), both(0.095), yw, 0.3), (at(bx, by, gz), both(0.095), yw, 0.4), (at(bx, by, gz), both(0.0), yw, 0.9),
                (at(bx, by, up), both(0.0), yw, 0.5), (at(px, py, up), both(0.0), yw, 0.4), (at(px, py, pz), both(0.0), yw, 0.4),
                (at(px, py, pz), both(0.095), yw, 0.7), (at(px, py, up), both(0.095), yw, 0.4)]
@@ -328,11 +333,13 @@ def main():
     ap.add_argument("--speed", type=float, default=0.12)
     ap.add_argument("--arm-args", default="--lift 0")
     ap.add_argument("--out", default=os.path.join(HERE, "data", "fake_pair"))
+    ap.add_argument("--twist", action="store_true", help="손 돌림을 손목 돌림(om=twist)으로 보냄 (12/16)")
+    ap.add_argument("--bar-turn", type=float, default=90.0, help=argparse.SUPPRESS)   # 비교용: 0 이면 손을 안 돌리고 막대를 잡음
     a = ap.parse_args()
     scene = "bar" if a.script == "bar" else "cubes"
     proc = spawn(a, scene)
     links = {s: Link(f"127.0.0.1:{PORTS[s]}") for s in SIDES}
-    h = Hands(links)
+    h = Hands(links, twist=a.twist)
     res = []
     try:
         if not h.wait(lambda st: True, timeout=30.0):

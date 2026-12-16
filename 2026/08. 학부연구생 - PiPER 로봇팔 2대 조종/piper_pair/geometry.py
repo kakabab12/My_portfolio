@@ -248,6 +248,35 @@ def kabsch(A, B):
     return Vt.T @ D @ U.T
 
 
+def twist_about(R, u):
+    """회전 R 을 축 u 둘레 돌림(twist)과 나머지(swing, u 를 R u 로 가장 짧게 옮기는 회전)로 나눴을 때 twist 각 (rad, 오른손 법칙).
+    12/16 손목 돌림: u = 기준 손의 손목 → 검지 뿌리, R = 기준 손 → 지금 손. 손을 손 길이 축 둘레로 돌린 각만 남고,
+    손을 들거나 꺾거나 옆으로 돌린 몫(swing)은 빠진다."""
+    u = np.asarray(u, np.float64)
+    u = u / max(float(np.linalg.norm(u)), 1e-12)
+    R = np.asarray(R, np.float64)
+    u1 = R @ u
+    k = np.cross(u, u1)
+    s, c = float(np.linalg.norm(k)), float(u @ u1)
+    if s > 1e-9:
+        k = k / s
+        K = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
+        S = np.eye(3) + s * K + (1.0 - c) * (K @ K)              # 로드리게스: u → u1
+    elif c > 0:
+        S = np.eye(3)
+    else:                                                        # 손이 거꾸로 뒤집힘: u 에 수직인 축으로 반 바퀴
+        e = np.eye(3)[int(np.argmin(np.abs(u)))]
+        k = np.cross(u, e)
+        k = k / np.linalg.norm(k)
+        S = 2.0 * np.outer(k, k) - np.eye(3)
+    T = S.T @ R                                                  # u 둘레 돌림만 남음
+    e = np.eye(3)[int(np.argmin(np.abs(u)))]
+    p0 = np.cross(u, e)
+    p0 = p0 / np.linalg.norm(p0)
+    q = T @ p0
+    return float(math.atan2(float(u @ np.cross(p0, q)), float(p0 @ q)))
+
+
 def palm_size(pts21):
     """손바닥 크기 (m): 검지 뿌리 ↔ 새끼 뿌리 폭, 손목 ↔ 가운데 손가락 뿌리 길이. 보정이 그럴듯한지 보는 데 쓴다."""
     p = np.asarray(pts21, np.float64).reshape(-1, 3)

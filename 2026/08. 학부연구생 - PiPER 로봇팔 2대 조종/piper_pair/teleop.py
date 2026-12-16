@@ -144,6 +144,10 @@ class Smoother:
         self.pinch, self.yaw, self.gap = OneEuro(1.0, 20.0), OneEuro(1.0, 5.0), OneEuro(1.0, 20.0)
         # 11/23 손바닥이 향한 쪽·엄지 → 손가락 줄 (단위 벡터): 방향(yaw)과 같은 거르기, 멈춤 구역도 같은 각
         self.nrm, self.axv = OneEuro(1.0, 5.0), OneEuro(1.0, 5.0)
+        self.twf = OneEuro(1.0, 5.0)                                 # 12/16 손목 돌림 (rad): 방향과 같은 거르기·멈춤 구역
+        # 앞 3장면 가운데 값. 12/9 두 손 녹화(366장면)에서 3° 넘게 갔다 되돌아오는 떨림 왼손 6 → 1, 오른손 7 → 1번.
+        # 천천히 돌 때만 쓰면 켜고 끄는 데서 떨림이 생겨 (왼손 11번) 늘 쓴다. 빨리 돌 때 한 장면 늦지만 팔 쪽 도는 속도 제한(초당 90°)이 더 느림
+        self.med_t = Median3()
         # 11/20 지터·손떨림: 1€ 앞에 '멈춰 있을 때만 가운데 값'(한 장면 튐 버림), 뒤에 멈춤 구역(반지름 안 떨림은 그대로 둠).
         # 가상 손에서 멈춤 흔들림 3.4 → 1.3 mm (가장 크게 튈 때 19.5 → 4.7 mm), 늦음 +13 ms. steady=False 면 11/18 그대로
         self.steady = steady
@@ -152,15 +156,18 @@ class Smoother:
         self.zone_y = StillZone(math.radians(still_deg) if steady else 0.0)
         self.zone_n = StillZone(math.radians(still_deg) if steady else 0.0)
         self.zone_a = StillZone(math.radians(still_deg) if steady else 0.0)
+        self.zone_t = StillZone(math.radians(still_deg) if steady else 0.0)
         self.last = None
         self.yaw_unwrapped = None
+        self.tw_unwrapped = None
         self.lost_since = None
         self.pending = []
 
     def reset(self):
-        for f in (self.pinch, self.yaw, self.gap, self.med, self.zone_p, self.zone_y, self.nrm, self.axv, self.zone_n, self.zone_a):
+        for f in (self.pinch, self.yaw, self.gap, self.med, self.zone_p, self.zone_y, self.nrm, self.axv, self.zone_n, self.zone_a,
+                  self.twf, self.zone_t, self.med_t):
             f.reset()
-        self.last = self.yaw_unwrapped = None
+        self.last = self.yaw_unwrapped = self.tw_unwrapped = None
         self.pending = []
 
     def _agree(self, n):
@@ -205,6 +212,14 @@ class Smoother:
             if m.get(key) is not None:
                 v = zone(t, flt(t, np.asarray(m[key], np.float64)))
                 out[key] = v / max(float(np.linalg.norm(v)), 1e-9)
+        if m.get("twist") is not None:
+            w = float(m["twist"])
+            if self.tw_unwrapped is not None:
+                w = self.tw_unwrapped + math.remainder(w - self.tw_unwrapped, 2 * math.pi)
+            self.tw_unwrapped = w
+            if self.steady:
+                w = float(self.med_t(w))
+            out["twist"] = float(self.zone_t(t, self.twf(t, w)))
         self.last = out
         return out
 

@@ -330,6 +330,10 @@ def main(argv=None, srv=None, ctx=None):
                 hand = {"pinch": np.array(h[:3], float), "yaw": float(h[3]), "gap": float(h[4])} if h else None
                 if hand is not None and len(h) >= 11:            # 11/23 손바닥이 향한 쪽, 엄지 → 손가락 줄
                     hand["normal"], hand["axis"] = np.array(h[5:8], float), np.array(h[8:11], float)
+                if hand is not None and m.get("tw") is not None:   # 12/16 손목 돌림 (rad, teleop_pair)
+                    hand["twist"] = float(m["tw"])
+                if m.get("om") in ("twist", "palm"):
+                    mapper.orient = m["om"]
                 mapper.follow_grip = bool(m.get("grip", 1))
                 mapper.follow_yaw = bool(m.get("yawf", 1))
                 mapper.squeeze = float(np.clip(m.get("sq", 0.025), 0.0, 0.05))
