@@ -26,6 +26,14 @@ CORNERS_TABLE = np.array([[-A4_D / 2, +A4_W / 2, 0.0],
                           [+A4_D / 2, +A4_W / 2, 0.0]])
 CORNER_NAMES = ["1 near-left", "2 near-right", "3 far-right", "4 far-left"]
 PINCH_H0 = 0.012                     # 사람 시작점(종이 + 위 집기점) 높이 = 로봇 시작점의 집게 끝 높이 (m)
+# 12/16 사용자 "화질 높이자": px 로 적은 기준값(두 화면 어긋남 25 px, 가장자리 40 px, 종이 3 px …)은 모두 가로 1280 화면 기준이다.
+# 해상도를 올리면(2048×1536, 2592×1944 — 같은 화각, 12/16 잼) 이 배율만큼 키워서 쓴다. 두 화면 어긋남(err_px)은 1280 화면 px 로 바꿔 낸다.
+REF_W = 1280
+
+
+def px_scale(w):
+    """가로 w 화면에서 1280 화면 기준 1 px 가 몇 px 인지 (1280 → 1, 2048 → 1.6)."""
+    return float(w) / REF_W
 
 # MediaPipe 손 랜드마크 번호
 WRIST, THUMB_TIP, INDEX_MCP, INDEX_TIP, MIDDLE_MCP, PINKY_MCP = 0, 4, 5, 8, 9, 17
@@ -317,6 +325,7 @@ def in_view(calib, P, margin=40):
     P = np.atleast_2d(np.asarray(P, np.float64))
     X = (calib.R @ P.T).T + calib.t
     u = calib.project(P)
+    margin = margin * px_scale(calib.w)                  # 12/16: 1280 화면 기준 px
     ok = (X[:, 2] > 0) & (u[:, 0] > margin) & (u[:, 0] < calib.w - margin) & (u[:, 1] > margin) & (u[:, 1] < calib.h - margin)
     return ok, u
 
@@ -335,6 +344,7 @@ def aim_hint(calib, margin=40):
     두 손 자리가 화면(거울 아님) 왼쪽 밖으로 나가 있으면, 화면 속 종이가 오른쪽으로 오도록 카메라를 돌려야 한다."""
     P = np.r_[hand_space_points("left"), hand_space_points("right")]
     ok, u = in_view(calib, P, margin)
+    margin = margin * px_scale(calib.w)                  # 12/16: 1280 화면 기준 px
     out = {"left": np.mean(u[:, 0] < margin), "right": np.mean(u[:, 0] > calib.w - margin),
            "up": np.mean(u[:, 1] < margin), "down": np.mean(u[:, 1] > calib.h - margin)}
     k = max(out, key=out.get)
@@ -481,7 +491,8 @@ class StereoHand:
         self.calibs = (calib1, calib2)
         self.Ps = [proj_matrix(calib1), proj_matrix(calib2)]
         self.tips = list(GRIPS[grip])
-        self.max_err = max_err_px
+        self.max_err = max_err_px                        # 1280 화면 px (12/16)
+        self.unit = 1.0 / px_scale(0.5 * (calib1.w + calib2.w))   # 이 화면 px → 1280 화면 px
         self.last_err = None
         self.ids = POINT_SETS[points]          # 12/11: paper9 면 손 9점만 삼각측량 (나머지 줄은 NaN)
 
@@ -492,7 +503,7 @@ class StereoHand:
         img1, img2 = (getattr(c, "undistort_px", None)(p) if getattr(c, "dist", None) is not None else p
                       for c, p in zip(self.calibs, (img1, img2)))
         X, err = triangulate(self.Ps, [img1, img2])
-        self.last_err = float(np.median(err))
+        self.last_err = float(np.median(err)) * self.unit
         if not np.isfinite(self.last_err) or self.last_err > self.max_err:
             return None
         if self.ids is not None:

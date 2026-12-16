@@ -110,7 +110,7 @@ flowchart LR
 | `5_pins_x8.stl` | 1 판 | 이음 핀 |
 
 STL 은 [webcam_piper/stand_high/stl](webcam_piper/stand_high/stl/) 에 출력할 자세로 눕혀 두었습니다. 부품 11가지가 모두 닫힌 모양이고 끼운 상태에서 서로 겹치지 않는 것을 계산으로 확인했습니다.
-아직 출력해 보지는 않았습니다. 자세한 조립과 출력 설정은 [설명서](webcam_piper/stand_high/README.md)에 있습니다. 예전 C920 용 스탠드는 [stand](webcam_piper/stand/README.md) 입니다.
+12/10 부터 출력해 (받침, 기둥, 45° 집게 머리), 12/16 첫 기둥에 웹캠을 달았습니다 ([사진과 결과는 08](../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/#80-cm-스탠드와-화질-20481536-1216)). 두 번째는 출력 중입니다. 자세한 조립과 출력 설정은 [설명서](webcam_piper/stand_high/README.md)에 있습니다. 예전 C920 용 스탠드는 [stand](webcam_piper/stand/README.md) 입니다.
 
 ## 논문 방식으로 다시 만들기 (Point Policy, 11/27)
 

@@ -15,7 +15,7 @@ import itertools
 import cv2
 import numpy as np
 
-from geometry import TableCalib
+from geometry import TableCalib, px_scale
 
 K3 = np.ones((3, 3), np.uint8)
 K5 = np.ones((5, 5), np.uint8)
@@ -151,6 +151,7 @@ def find_paper(bgr, hfov=None, intr=None):
         # 12/3: 들뜬 모서리·반사로 한 마커만 틀리면 그 마커를 빼고 나머지로 (best_markers). 렌즈 값이 있으면 휨을 편 점으로 재고,
         # 마커 2개(점 8개)로도 자세를 푼다. 남은 어긋남 3 px: 실제 종이에서 좋은 마커 셋이 2.2~2.6 px (조금 휜 종이·밝기)
         need, tol = (2, 3.0) if K is not None else (3, 2.0)
+        tol *= px_scale(w)                                            # 12/16: 1280 화면 기준 px
         sub, err = markers.best_markers(fd, need, tol, K, dist)
         pc, _ = markers.paper_corners(sub, need, K, dist)
         if pc is not None and err <= tol:
@@ -171,7 +172,7 @@ def find_paper(bgr, hfov=None, intr=None):
         if _edge_support(r, pts) < 0.9:
             continue                                             # 변이 끝까지 안 보임 (손·물건이 가장자리를 가림)
         o = order_paper(r, w, h, hfov)
-        if o is None or o[1].reproj_px > 3.0:
+        if o is None or o[1].reproj_px > 3.0 * px_scale(w):
             continue
         area = cv2.contourArea(r.astype(np.float32))
         if best is None or area > best[2]:
@@ -206,7 +207,7 @@ class PaperFinder:
             self.last = None
             return None
         self.last = r[0]
-        if self.hist and np.max(np.linalg.norm(self.hist[-1] - r[0], axis=1)) > self.tol:
+        if self.hist and np.max(np.linalg.norm(self.hist[-1] - r[0], axis=1)) > self.tol * px_scale(bgr.shape[1]):
             self.hist = []
         self.hist.append(r[0])
         if len(self.hist) >= self.need:

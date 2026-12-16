@@ -24,7 +24,7 @@ import numpy as np
 
 import json
 
-from geometry import CORNERS_TABLE, HAND_SPACE, TableCalib, aim_hint, hand_space_coverage
+from geometry import CORNERS_TABLE, HAND_SPACE, TableCalib, aim_hint, hand_space_coverage, px_scale
 from paper import find_paper, order_paper
 import intrinsics
 
@@ -176,8 +176,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cams", type=int, nargs="*", default=None)
     ap.add_argument("--dump", default=None, help="이 폴더에 카메라 화면을 2초마다 저장 (안 될 때 원인 보기)")
-    ap.add_argument("--width", type=int, default=1280)
-    ap.add_argument("--height", type=int, default=960)
+    ap.add_argument("--width", type=int, default=2048)       # 12/16: teleop_pair 와 같은 해상도로 (예전 1280x960)
+    ap.add_argument("--height", type=int, default=1536)
     ap.add_argument("--calib", default=os.path.join(HERE, "calib.json"))
     a = ap.parse_args()
     idxs = a.cams if a.cams else capture_nodes()
@@ -271,8 +271,8 @@ def main():
                 # (12/1 연구실 두 자리에서 이렇게 돌리면 39~42% → 84~86%, 거리 계산)
                 aim = cal.project([[0.0, 0.0, 0.08]])[0]
                 ctr = np.array([w / 2.0, h / 2.0])
-                off = float(np.linalg.norm(aim - ctr))
-                cv2.circle(f, (w // 2, h // 2), 60, (0, 230, 255), 4)
+                off = float(np.linalg.norm(aim - ctr)) / px_scale(w)          # 12/16: 1280 화면 px 로
+                cv2.circle(f, (w // 2, h // 2), int(60 * px_scale(w)), (0, 230, 255), 4)
                 if off > 60 and np.all(np.abs(aim) < 1e5):
                     cv2.arrowedLine(f, tuple(np.clip(aim, -2000, 4000).astype(int)), (w // 2, h // 2), (0, 230, 255), 5, tipLength=0.05)
                 pos = np.round(cal.cam_pos * 100).astype(int)

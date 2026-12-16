@@ -29,6 +29,8 @@ LINK = [(0, 1, .016), (1, 2, .014), (2, 3, .011), (3, 4, .0095), (0, 5, .016), (
         (9, 10, .011), (10, 11, .0095), (11, 12, .0085), (0, 13, .017), (13, 14, .0105), (14, 15, .009), (15, 16, .0085), (0, 17, .016),
         (17, 18, .0095), (18, 19, .0085), (19, 20, .0075), (5, 9, .014), (9, 13, .014), (13, 17, .013), (1, 5, .013)]
 FPS = int(os.environ.get("E2E_FPS", "20"))
+# 12/16: 화면 크기 (teleop_pair 기본이 2048x1536 으로 바뀜). E2E_RES=1280x960 이면 예전 크기로
+RES = tuple(int(v) for v in os.environ.get("E2E_RES", "2048x1536").split("x"))
 T_SPACE, T_REC, T_GONE, T_BACK, T_KEY2, T_STOP, T_B, T_END = 3.0, 4.0, 11.0, 13.5, 15.0, 19.0, 20.0, 25.0
 LEAD = 4.0                                                     # 프로그램·팔이 켜질 때까지 영상은 첫 장
 
@@ -60,7 +62,7 @@ class Painter:
 
     def __init__(self, cams):
         s = mujoco.MjSpec()
-        s.visual.global_.offwidth, s.visual.global_.offheight = 1280, 960
+        s.visual.global_.offwidth, s.visual.global_.offheight = RES
         wb = s.worldbody
         wb.add_light(pos=[.3, .2, 1.6], dir=[-.1, -.1, -1], diffuse=[.7, .7, .7])
         wb.add_light(pos=[.8, -.5, 1.2], dir=[-.6, .4, -.7], diffuse=[.35, .35, .35], castshadow=False)
@@ -82,7 +84,7 @@ class Painter:
             wb.add_camera(name=f"c{i}", pos=list(c.cam_pos), quat=list(q), fovy=float(np.degrees(2 * np.arctan(c.h / 2 / c.f))))
         self.m = s.compile()
         self.d = mujoco.MjData(self.m)
-        self.r = mujoco.Renderer(self.m, 960, 1280)
+        self.r = mujoco.Renderer(self.m, RES[1], RES[0])
 
     def paint(self, hands):
         for side in SIDES:
@@ -134,7 +136,9 @@ class FakeGrab:
 
 
 def main():
-    ref = T.CAMS
+    k = RES[0] / T.CAMS[0].w                                   # 12/16: 같은 카메라 자리·화각을 RES 크기 화면으로
+    ref = [TableCalib((c.project(CORNERS_TABLE) + 0.5) * k - 0.5, RES[0], RES[1], hfov=math.degrees(2 * math.atan(c.w / 2 / c.f)))
+           for c in T.CAMS]
     cams = [TableCalib(c.project(CORNERS_TABLE), c.w, c.h, hfov=math.degrees(2 * math.atan(c.w / 2 / c.f))) for c in ref]
     print("[그리는 중] 손 영상", flush=True)
     p = Painter(ref)
@@ -174,7 +178,7 @@ def main():
         pickle.dump([[b.tobytes() for b in fr] for fr in FakeGrab.video], f)
     FakeGrab.t0 = time.monotonic()
     status = os.path.join(out, "status")
-    args = ["--out", out, "--no-sim-viewer", "--arm-args", "--lift 0 --max-speed 0.5 --joint-rate 2.0 --rot-rate 90", "--status", status] + sys.argv[1:]
+    args = ["--out", out, "--width", str(RES[0]), "--height", str(RES[1]), "--no-sim-viewer", "--arm-args", "--lift 0 --max-speed 0.5 --joint-rate 2.0 --rot-rate 90", "--status", status] + sys.argv[1:]
     args += ["--one-process"] if one else ["--fake-video", json.dumps({"path": vpath, "fps": FPS, "t0": FakeGrab.t0, "lead": LEAD})]
     try:
         tp.main(args)
@@ -226,7 +230,7 @@ def main():
     check("키가 모두 먹음", len(done) == len(keys), str(log))
     for k, v in shots.items():
         cv2.imwrite(os.path.join(out, k + ".jpg"), v)
-    print("\n결과:", "모두 통과" if ok_all else "실패 있음", "| 화면:", out)
+    print("\n결과:", "모두 통과" if ok_all else "실패 있음", f"({RES[0]}x{RES[1]})", "| 화면:", out)
 
 
 if __name__ == "__main__":

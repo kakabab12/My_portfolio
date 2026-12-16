@@ -52,18 +52,36 @@ def _load_all():
         return {}
 
 
+def _same_view(d, w, h):
+    """저장한 해상도와 가로세로 비가 같으면 배율 (같은 화각), 아니면 None.
+    12/16 ABKO APC930: 1280x960·2048x1536·2592x1944 화면을 640x480 으로 줄여 맞춰 보니 배율 1.000, 어긋남 1 px 안 → 같은 화각."""
+    if not d:
+        return None
+    if d.get("w") == w and d.get("h") == h:
+        return 1.0
+    if abs(d["w"] * h - d["h"] * w) <= max(w, h) * 0.002:
+        return float(w) / d["w"]
+    return None
+
+
 def load(index, w, h):
-    """저장된 렌즈 값 (K 3×3, dist) 또는 (None, None). 해상도가 같아야 쓴다."""
+    """저장된 렌즈 값 (K 3×3, dist) 또는 (None, None). 해상도가 달라도 가로세로 비가 같으면 K 를 배율만큼 늘려 쓴다 (휨 dist 는 그대로)."""
     d = _load_all().get(cam_key(index))
-    if not d or d.get("w") != w or d.get("h") != h:
+    s = _same_view(d, w, h)
+    if s is None:
         return None, None
-    return np.array(d["K"], np.float64), np.array(d["dist"], np.float64)
+    K = np.array(d["K"], np.float64)
+    if s != 1.0:
+        K[0, 0] *= s; K[1, 1] *= s
+        K[0, 2] = (K[0, 2] + 0.5) * s - 0.5
+        K[1, 2] = (K[1, 2] + 0.5) * s - 0.5
+    return K, np.array(d["dist"], np.float64)
 
 
 def focus(index, w, h):
-    """렌즈 보정 때 쓴 초점 위치 (자동 초점 끔) 또는 None. 같은 초점이어야 렌즈 값이 맞다."""
+    """렌즈 보정 때 쓴 초점 위치 (자동 초점 끔) 또는 None. 같은 초점이어야 렌즈 값이 맞다 (초점 위치는 해상도와 상관없음)."""
     d = _load_all().get(cam_key(index))
-    if not d or d.get("w") != w or d.get("h") != h:
+    if _same_view(d, w, h) is None:
         return None
     return d.get("focus")
 
@@ -132,7 +150,7 @@ def calibrate(views, w, h, f0=None, group=4, min_keep=2):
     rms, K, dist, errs = _solve(obj, img, w, h, f0)
     for _ in range(2):
         allm = np.concatenate([e.reshape(-1, group).max(1) for e in errs])
-        lim = max(2.0, 4.0 * float(np.median(allm)))
+        lim = max(2.0 * w / 1280.0, 4.0 * float(np.median(allm)))     # 12/16: 2 px 는 1280 화면 기준
         keep_obj, keep_img, dropped = [], [], 0
         for o, i, e in zip(obj, img, errs):
             m = e.reshape(-1, group).max(1) <= lim
@@ -166,6 +184,7 @@ class Collector:
         self.still = 0
         self.views, self.poses = [], []
         self.cells = np.zeros((3, 3), int)
+        self.px = w / 1280.0                # 12/16: 멈춤 0.8 px·옮김 120 px 는 가로 1280 화면 기준 → 해상도만큼 키움
         self.K0 = np.array([[0.9 * w, 0, w / 2], [0, 0.9 * w, h / 2], [0, 0, 1]], np.float64)
 
     def offer(self, pts, force=False):
@@ -178,7 +197,7 @@ class Collector:
         # 가장 큰 값으로 보면 멈춰 있어도 모서리 40개 중 하나는 흔들림(0.2 px)으로 넘어가서 거의 못 받는다 (가짜 시험 60 자세 중 5장).
         cur = {int(i): u for i, u in zip(ids, U)}
         common = [i for i in cur if self.prev is not None and i in self.prev]
-        same = len(common) >= 0.8 * len(cur) and float(np.median([np.linalg.norm(cur[i] - self.prev[i]) for i in common])) < 0.8 if common else False
+        same = len(common) >= 0.8 * len(cur) and float(np.median([np.linalg.norm(cur[i] - self.prev[i]) for i in common])) < 0.8 * self.px if common else False
         self.prev = {i: u.copy() for i, u in cur.items()}
         self.still = self.still + 1 if same else 0
         if self.still < 3 and not force:
@@ -191,7 +210,7 @@ class Collector:
         if not force:
             for n2, c2 in self.poses:
                 ang = np.degrees(np.arccos(np.clip(abs(float(n @ n2)), -1, 1)))
-                if ang < 8 and np.linalg.norm(c - c2) < 120:
+                if ang < 8 and np.linalg.norm(c - c2) < 120 * self.px:
                     return False
         self.views.append((T, U))
         self.poses.append((n, c))
@@ -206,8 +225,8 @@ class Collector:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cams", type=int, nargs="+", default=None, help="카메라 번호 (기본: 영상 나오는 것 모두)")
-    ap.add_argument("--width", type=int, default=1280)
-    ap.add_argument("--height", type=int, default=960)
+    ap.add_argument("--width", type=int, default=2048)       # 12/16: teleop_pair 와 같은 해상도로 (예전 1280x960)
+    ap.add_argument("--height", type=int, default=1536)
     ap.add_argument("--show", action="store_true", help="저장된 렌즈 값만 보기")
     ap.add_argument("--desk", action="store_true", help="렌즈 종이 대신 책상 마커 종이로 (카메라를 들고 움직임)")
     ap.add_argument("--dump", default=None, help="이 폴더에 카메라 화면을 2초마다 저장 (안 될 때 원인 보기)")

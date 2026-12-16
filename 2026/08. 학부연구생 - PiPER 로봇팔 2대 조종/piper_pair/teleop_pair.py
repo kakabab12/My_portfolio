@@ -37,7 +37,7 @@ import cv2
 import numpy as np
 
 from cam_proc import CamProc, core_groups
-from geometry import A4_D, A4_W, CORNERS_TABLE, GRIPS, HAND9_LINKS, TableCalib, aim_hint, hand_space_coverage, hand_space_points, in_view
+from geometry import A4_D, A4_W, CORNERS_TABLE, GRIPS, HAND9_LINKS, TableCalib, aim_hint, hand_space_coverage, hand_space_points, in_view, px_scale
 import intrinsics
 from hand import HandTracker, draw_hand
 from hand_pair import SIDES, HandPair
@@ -98,8 +98,10 @@ def parse(argv=None):
     ap = argparse.ArgumentParser(description="두 손으로 PiPER 두 대 조종")
     ap.add_argument("--cam", type=int, default=0)
     ap.add_argument("--cam2", type=int, default=2)
-    ap.add_argument("--width", type=int, default=1280)
-    ap.add_argument("--height", type=int, default=960)
+    # 12/16 사용자 "화질 높이자": ABKO APC930 은 리눅스에서 MJPG 2592x1944·2048x1536·1280x960 … (딱 QHD 2560x1440 은 없음), 화각은 셋 다 같음.
+    # 카메라 두 대 조종 20초: 손 잰 횟수 1280 36.6(손 없음)·2048 30.0·2592 28.1 번/초 → 30 번을 지키는 2048 을 기본으로. 예전은 --width 1280 --height 960
+    ap.add_argument("--width", type=int, default=2048)
+    ap.add_argument("--height", type=int, default=1536)
     ap.add_argument("--af", action="store_true", help="자동 초점을 켜 둠 (기본: 켠 뒤 3초에 끔)")
     ap.add_argument("--hfov", type=float, default=None)
     ap.add_argument("--robot", choices=["sim", "preview", "agxbus", "sdk"], default="sim")
@@ -117,7 +119,7 @@ def parse(argv=None):
     ap.add_argument("--down-only", action="store_true", help="집게는 늘 아래를 보고 돌림만 따라감")
     ap.add_argument("--still-mm", type=float, default=3.0)
     ap.add_argument("--no-steady", action="store_true")
-    ap.add_argument("--max-err", type=float, default=25.0, help="두 화면이 이보다(px) 어긋나면 그 손은 안 씀")
+    ap.add_argument("--max-err", type=float, default=25.0, help="두 화면이 이보다(px, 가로 1280 화면 기준) 어긋나면 그 손은 안 씀")
     ap.add_argument("--arm-args", default="--lift 0 --max-speed 0.3 --joint-rate 1.5 --rot-rate 90",
                     help="팔 쪽 속도 제한 (한 대 아이콘과 같은 값)")
     ap.add_argument("--server-args", default="", help="pair_server.py 에 더 줄 것 (예 \"--sim-new-layout\")")
@@ -492,7 +494,7 @@ def run(a, kin, real, proc, arm_of, links):
                 found = finders[i].feed(frames[i])
                 if found is not None:
                     moved = None if calib[i] is None else float(np.max(np.linalg.norm(found - calib[i].img_pts, axis=1)))
-                    if moved is None or moved > 8.0:
+                    if moved is None or moved > 8.0 * px_scale(W):           # 12/16: 1280 화면 기준 px
                         try:
                             calib[i] = TableCalib(found, W, H, a.hfov) if intr[i] is None else TableCalib(found, W, H, K=intr[i][0], dist=intr[i][1])
                         except RuntimeError:
@@ -520,7 +522,7 @@ def run(a, kin, real, proc, arm_of, links):
                         moved_px[i] = max(0.1, float(np.max(np.linalg.norm(found - calib[i].img_pts, axis=1))))
             if t > warn_until or any_follow:
                 warn_until = None
-                far = [i + 1 for i in (0, 1) if moved_px[i] > 25]
+                far = [i + 1 for i in (0, 1) if moved_px[i] > 25 * px_scale(W)]
                 for f in finders:
                     f.reset()
                 if far:
