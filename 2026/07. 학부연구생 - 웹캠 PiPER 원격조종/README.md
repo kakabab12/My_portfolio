@@ -116,6 +116,7 @@ STL 은 [webcam_piper/stand_high/stl](webcam_piper/stand_high/stl/) 에 출력�
 
 위의 원격조종은 사람이 움직이는 동안 로봇이 따라가며 시범을 모읍니다. 교수님이 알려 주신 논문 Point Policy (뉴욕대, [arXiv 2502.20391](https://arxiv.org/abs/2502.20391))는
 **로봇 없이 사람이 진짜 물체를 옮기는 영상만으로** 로봇을 가르칩니다. 그 방식을 PiPER 에 맞춰 따로 만들었습니다 ([point_policy](point_policy/README.md)). 원격조종 코드는 그대로 둡니다.
+두 팔 조종(08)이 이 논문과 무엇이 같고 다른지는 [08 의 비교](../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/#논문-point-policy-와-다른-점)에 모았습니다.
 
 <p align="center"><img src="point_policy/img/pp_sim_4k.gif" width="90%" alt="가짜 손 시범으로 배운 정책이 시뮬 PiPER 로 정육면체를 판 위에 놓는 장면"><br>
 <sub>각본으로 만든 가짜 손 시범 40개로 배운 정책이, 학습 때 없던 자리의 정육면체를 집어 판 위에 놓습니다 (시뮬레이터, 4K). 진짜 손 시범은 아직 모으지 않았습니다.</sub></p>
