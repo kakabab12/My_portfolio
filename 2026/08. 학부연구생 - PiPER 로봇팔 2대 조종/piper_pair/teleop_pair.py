@@ -355,6 +355,29 @@ def start_arms(a):
     return subprocess.Popen(cmd, cwd=HERE)
 
 
+def wait_arms_ready(proc, links, limit=600.0):
+    """12/18: 실물이면 팔 쪽 안전 안내에서 Enter 를 받을 때까지 카메라 창을 띄우지 않는다.
+    창이 먼저 뜨면 키보드가 카메라 창으로 가서, Enter 를 눌러도 팔 쪽은 계속 기다렸다 (12/18 실물 한 대)."""
+    for lk in links.values():                     # 전에 와 있던 답장은 버림
+        lk.poll()
+    t0, said = time.monotonic(), False
+    while time.monotonic() - t0 < limit:
+        if proc.poll() is not None:
+            raise SystemExit("[팔] 팔 쪽 프로그램이 끝났습니다 (위에 나온 오류를 보세요)")
+        for lk in links.values():
+            lk.send(hand=None, follow=0, rec=0)
+        time.sleep(0.2)
+        for lk in links.values():
+            lk.poll()
+        if all(lk.last_rx is not None and lk.last_rx > t0 for lk in links.values()):     # 기다리기 시작한 뒤 온 답장만
+            print("[팔] 팔 쪽이 준비됨 → 카메라 창을 띄웁니다")
+            return
+        if not said and time.monotonic() - t0 > 1.0:
+            print("\n[팔] 이 터미널을 클릭하고 Enter 를 누르면 카메라 창이 뜹니다 (팔 쪽 안전 안내를 기다리는 중)")
+            said = True
+    raise SystemExit("[팔] %.0f초 동안 팔 쪽이 준비되지 않아 그만둡니다" % limit)
+
+
 def main(argv=None):
     a = parse(argv)
     if not a.fake_video:
@@ -368,6 +391,8 @@ def main(argv=None):
     arm_of = {"left": "right", "right": "left"} if a.swap else {"left": "left", "right": "right"}     # 손 → 팔
     links = {s: Link(f"127.0.0.1:{PORTS[s]}") for s in SIDES}                                          # 팔마다
     try:
+        if real:
+            wait_arms_ready(proc, links)
         run(a, kin, real, proc, arm_of, links)
     finally:
         for _ in range(5):                                   # 팔 쪽에 "끝" (팔 멈춤·기록 저장)

@@ -307,6 +307,9 @@ def check_guard():
     from pair_guard import PairGuard, SideGuard
     from piper_kin import HOME_Q, PiperKin
     from sim_pair import ROBOT_XML
+    if not os.path.exists(str(ROBOT_XML)):            # 12/18: 공개 저장소에는 로봇 메시 모델이 없음 → 이 묶음만 건너뜀
+        print("  건너뜀: 로봇 모델 파일이 없음 (%s). 두 팔 거리 시험은 연구실 PC 에서만" % ROBOT_XML)
+        return
     gap = 0.5
     spec = mujoco.MjSpec()
     spec.compiler.degree = False

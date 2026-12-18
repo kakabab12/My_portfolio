@@ -230,8 +230,8 @@ class SafeOut:
 def parse(argv=None):
     ap = argparse.ArgumentParser(description="팔 2대 (teleop_pair.py 가 저절로 켬)")
     ap.add_argument("--robot", choices=["sim", "preview", "agxbus", "sdk"], default="sim")
-    ap.add_argument("--can-left", default="can_left", help="왼팔 CAN 이름 (실물)")
-    ap.add_argument("--can-right", default="can_right", help="오른팔 CAN 이름 (실물)")
+    ap.add_argument("--can-left", default="can_left", help="왼팔 CAN 이름 (실물). none = 실물 없이 가상 팔 (12/18 팔 한 대만 있을 때)")
+    ap.add_argument("--can-right", default="can_right", help="오른팔 CAN 이름 (실물). none = 실물 없이 가상 팔")
     ap.add_argument("--arm-gap", type=float, default=0.50, help="두 팔 밑동 사이 (m). 실물이면 자로 잰 값을 넣을 것")
     ap.add_argument("--guard-stop", type=float, default=0.02, help="두 팔이 이보다 가까워지면 더 다가가지 않음 (m)")
     ap.add_argument("--guard-slow", type=float, default=0.08, help="이보다 가까우면 다가가는 움직임을 느리게 (m)")
@@ -290,13 +290,25 @@ def main(argv=None):
     else:
         if a.can_left == a.can_right:
             raise SystemExit("왼팔과 오른팔의 CAN 이름이 같습니다")
-        from robots import make_arm
-        print("\n[안전] 실물 팔 두 대입니다. 두 팔 둘레를 비우고, 전원 스위치 옆에 사람이 있어야 합니다.")
-        print("       왼팔 %s, 오른팔 %s, 밑동 사이 %.0f cm (자로 잰 값과 같은지 확인), 속도 %d%%" % (a.can_left, a.can_right, a.arm_gap * 100, a.speed))
-        print("       두 팔이 %.0f cm 안으로 가까워지면 더 다가가지 않지만, 밑동 사이 값이 틀리면 막지 못합니다." % (a.guard_stop * 100))
-        print("       [주의] 두 대 실물은 아직 한 번도 돌려 보지 않았습니다. 처음에는 손을 천천히, 두 팔을 멀리 두고 시험하세요.")
+        from robots import Preview, make_arm
+        from piper_kin import HOME_Q
+        can = {"left": a.can_left, "right": a.can_right}
+        real_sides = [s for s in SIDES if can[s].lower() != "none"]      # 12/18: 실물이 한 대뿐이면 다른 쪽은 가상 팔
+        if len(real_sides) == 2:
+            print("\n[안전] 실물 팔 두 대입니다. 두 팔 둘레를 비우고, 전원 스위치 옆에 사람이 있어야 합니다.")
+            print("       왼팔 %s, 오른팔 %s, 밑동 사이 %.0f cm (자로 잰 값과 같은지 확인), 속도 %d%%" % (a.can_left, a.can_right, a.arm_gap * 100, a.speed))
+            print("       두 팔이 %.0f cm 안으로 가까워지면 더 다가가지 않지만, 밑동 사이 값이 틀리면 막지 못합니다." % (a.guard_stop * 100))
+            print("       [주의] 두 대 실물은 아직 한 번도 돌려 보지 않았습니다. 처음에는 손을 천천히, 두 팔을 멀리 두고 시험하세요.")
+        else:
+            r = real_sides[0]
+            o = [s for s in SIDES if s != r][0]
+            hand = {"left": "왼손", "right": "오른손"}
+            print("\n[안전] 실물 팔은 %s 한 대 (%s)이고, %s은 가상 팔입니다 (화면·기록에만 있음)." % (LABEL[r], can[r], LABEL[o]))
+            print("       실물 팔 둘레를 비우고, 전원 스위치 옆에 사람이 있어야 합니다. 속도 %d%%" % a.speed)
+            print("       %s으로 실물 %s을 움직입니다. %s은 가상 팔만 움직입니다." % (hand[r], LABEL[r], hand[o]))
         input("       준비됐으면 Enter (취소 Ctrl+C) ")
-        arms = {"left": make_arm(a.robot, a.can_left, a.speed), "right": make_arm(a.robot, a.can_right, a.speed)}
+        arms = {s: make_arm(a.robot, can[s], a.speed) if s in real_sides else Preview(HOME_Q if q0[s] is None else q0[s])
+                for s in SIDES}
     pg = PairGuard(a.arm_gap, stop=a.guard_stop, slow=a.guard_slow, kin=kin)
     for s in SIDES:
         pg.set(s, arms[s].joints())
