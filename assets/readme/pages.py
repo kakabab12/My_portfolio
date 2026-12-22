@@ -66,8 +66,9 @@ add(P8, "2608", "hero", "2026  ·  08  ·  학부연구생", "두 손으로\n로
     chips=["2026.12", "MediaPipe", "삼각측량", "MuJoCo"], pics=[two, hands], layout="two", stats="stats_08",
     buttons=[("실물로 해 본 결과", "chart", "#실물-로봇팔로-처음-1218", 1), ("한 대 조종 (07번)", "home", P7 + "/README.md"), ("연구 기록", "book", LAB + "/tree/main/13_PiPER_팔2대_조종")])
 add(Y25, "2025", "banner", "포트폴리오  ·  2025", "2025년 작업", "라즈베리파이 선별 시스템, 웹으로 움직이는 로봇, 웹 자기소개서", name="2025년", motif="webrobot")
-add(Q1, "2501", "hero", "2025  ·  01  ·  캡스톤 1단계", "라즈베리파이\n선별 시스템", "카메라로 크기와 불량을 가려\n아두이노 분류기를 움직입니다", name="01 라즈베리파이 선별",
-    chips=["2025 2학기", "YOLOv8-seg", "ONNX", "Flask"], pics=[(Q1 + "/assets/walnut_detect.jpg", 0, None), (Q1 + "/assets/dashboard.png", 0, None)], layout="two")
+add(Q1, "2501", "hero", "2025  ·  01  ·  캡스톤 1단계", "라즈베리파이\n선별 시스템", "카메라로 크기와 불량을 가려\n로봇팔이 상자를 나누어 놓습니다", name="01 라즈베리파이 선별",
+    chips=["2025 2학기", "YOLOv8-seg", "ONNX", "Flask"], pics=[(Q1 + "/assets/arm_sort.jpg", 0, None), (Q1 + "/assets/dashboard.png", 0, None)], layout="two",
+    buttons=[("시연 영상", "play", "https://www.youtube.com/shorts/V4KHITXtLEk", 1), ("영상 4편 모두 보기", "home", "#시연-영상"), ("2단계 (2026)", "chart", P3 + "/README.md")])
 add(Q2, "2502", "hero", "2025  ·  02  ·  SW파일럿", "웹으로 움직이는\n로봇 관제 화면", "화면을 누르면 그 자리의 좌표를\nROS 로 보냅니다", name="02 웹 로봇제어 UI",
     chips=["2025", "roslib.js", "Canvas"], pics=[(Q2 + "/assets/robotui.gif", .75, None)], layout="one")
 add(Q3, "2503", "banner", "2025  ·  03  ·  수업 과제", "XAMPP 웹 자기소개서", "Apache, PHP, MySQL 위에서 만든 첫 자기소개 사이트 (2025-07)", name="03 XAMPP 웹 자기소개서", motif="browser")

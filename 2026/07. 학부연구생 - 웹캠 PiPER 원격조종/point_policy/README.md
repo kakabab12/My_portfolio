@@ -19,6 +19,28 @@
 <p align="center"><img src="img/pp_sim_4k.gif" width="90%" alt="가짜 손 시범으로 배운 정책이 시뮬 PiPER 로 정육면체를 판 위에 놓는 장면"><br>
 <sub>각본으로 만든 가짜 손 시범 40개로 배운 정책이, 학습 때 없던 자리의 정육면체를 집어 판 위에 놓는 장면 (시뮬, 4K). 진짜 손 시범은 아직 모으지 않았다.</sub></p>
 
+## 12/22: 동작을 만드는 방식 두 가지 견주기 (바로 예측, 확산)
+
+<p align="center"><img src="img/동작방식_판둘.png" width="85%" alt="똑같은 판 두 개가 있을 때 두 방식이 낸 앞날 집게 길. 위는 바로 예측, 아래는 확산에서 뽑은 40개"><br>
+<sub>정육면체(빨강)를 들어 올린 순간, 같은 입력에서 나온 앞날의 집게 길을 위에서 본 그림이다. 하늘색은 똑같은 판 두 개다.
+위: 바로 예측하는 방식은 길을 하나만 낸다. 아래: 확산 방식에서 40번 뽑으면 두 판으로 나뉘어 간다.</sub></p>
+
+논문 Point Policy 는 점에서 앞으로의 점 위치를 **바로 예측**한다. Diffusion Policy ([arXiv 2303.04137](https://arxiv.org/abs/2303.04137))는 잡음에서 시작해 동작을 여러 번 다듬어 만드는
+**확산** 방식이다. 점 입력과 트랜스포머 몸통은 그대로 두고 이 부분만 바꿔서 견주었다. 시뮬에서 처음 보는 자리 50장면씩, 난수 씨앗 두 개로 학습해 모두 100번이다.
+
+| 과제 (시범은 모두 가짜) | 실행 방법 | 바로 예측 | 확산 |
+|---|---|---|---|
+| 판 하나 (정답이 하나) | 시간 평균 | 93 | **100** |
+| | 8걸음씩 실행 | 92 | **99** |
+| 똑같은 판 둘, 배치마다 한쪽만 보여 준 시범 | 시간 평균 | **84** | 76 |
+| | 8걸음씩 실행 | 87 | **93** |
+| 똑같은 판 둘, 같은 배치에서 양쪽을 다 보여 준 시범 | 시간 평균 | **63** | 51 |
+| | 8걸음씩 실행 | 85 | **89** |
+
+- 시간 평균은 매 걸음 새로 예측해 겹치는 예측을 평균하는 방법이고(Point Policy), 8걸음씩 실행은 한 번 예측한 동작을 8걸음 쓰고 다시 예측하는 방법이다(Diffusion Policy).
+- 정답이 둘인 과제에서 시간 평균을 쓰면 두 방식 모두 크게 떨어졌다. 두 판으로 가는 예측이 섞여 평균되기 때문으로 보인다. 원인을 따로 재 보지는 않았다.
+- 학습은 `train.py --head det|diff`, 평가는 `sim_eval.py --ta 0|8`, 전체 순서는 `run_1222_heads.sh`, `run_1222_pairs.sh`, 위 그림은 `draw_heads.py` 로 만든다.
+
 ## 12/11: 손 점 9개로 줄이고, 점을 선으로 잇기
 
 <p align="center"><img src="img/점_잇기.png" width="100%" alt="손 점 9개를 뼈대 선으로 이은 그림, 그 손 자세에서 나온 로봇 점 5개를 손 위에 선으로 이은 그림, 같은 자세의 시뮬 PiPER"><br>
@@ -181,6 +203,7 @@ webcam_piper/.venv/bin/python point_policy/annotate.py point_policy/data/cube_to
 | 파일 | 하는 일 |
 |---|---|
 | `task_cube.json` | 작업 설정: 정육면체·판 크기, 놓는 범위, 물체 점, 7 cm 기준, 초당 6장 |
+| `task_two_pads.json` | 똑같은 판 두 개짜리 과제 (12/22 비교용) |
 | `record.py` | 카메라 두 대 녹화 (MJPG, 초당 30장) |
 | `mirror.py` | 녹화하는 동안 시뮬 PiPER 가 손을 따라 움직이는 창 |
 | `hand_points.py` | 영상 → 손 21점 |
@@ -188,10 +211,11 @@ webcam_piper/.venv/bin/python point_policy/annotate.py point_policy/data/cube_to
 | `object_points.py` | 첫 점 옮기기 (DINOv2) + 따라가기 (CoTracker3) |
 | `points.py` | 손 9점 → 로봇 자세, 로봇 점 (기본 `v1m` 5점, 집게 모양 `gripper8`, 11/27 의 `v1`), 점 → 자세 (Kabsch), 뼈대·윤곽 선 목록 |
 | `build_dataset.py` | 삼각측량, 손 → 로봇, 역기구학, 초당 6장 |
-| `model.py`, `train.py` | 트랜스포머 정책과 학습 |
+| `model.py`, `train.py` | 트랜스포머 정책과 학습 (`--head det` 바로 예측, `--head diff` 확산) |
 | `sim_scene.py` | 시뮬 장면 (PiPER, 책상, 정육면체, 판) |
 | `sim_eval.py`, `replay_sim.py`, `make_gif.py` | 시뮬 평가, 시범 재생, GIF |
 | `draw_points.py` | 점을 선으로 이은 그림: 손 9점 뼈대 → 손 위의 집게 8점 → 시뮬 PiPER (논문 그림 2 처럼), 정책이 낸 앞날 궤적 GIF |
+| `draw_heads.py` | 바로 예측과 확산이 낸 앞날 길을 견주는 그림 |
 | `placo_ik.py` | placo 역기구학과 URDF 만들기 (`python placo_ik.py` 로 시험) |
 | `synth_demos.py`, `render_synth_video.py` | 카메라 없이 시험하는 가짜 시범과 가짜 영상 |
 

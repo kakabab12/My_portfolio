@@ -25,7 +25,7 @@ from common import TABLE_Z, load_task
 from episode_io import new_episode_dir, save_meta
 from geometry import TableCalib
 from piper_kin import DOWN
-from sim_scene import sample_layout
+from sim_scene import sample_layout, sample_layout2
 
 # 손 21점 (집게 끝 사이트 좌표와 같은 축: x = 엄지 ↔ 검지 줄, z = 손목 → 손끝 (아래), m). 손끝 둘은 따로 놓는다.
 _HAND_LOCAL = {
@@ -147,6 +147,7 @@ def main():
     ap.add_argument("--drop", type=float, default=0.03)
     ap.add_argument("--fps", type=float, default=None)
     ap.add_argument("--clear", action="store_true")
+    ap.add_argument("--both", action="store_true", help="판이 둘일 때 같은 배치에서 두 판으로 한 번씩 (배치 n/2 개, 12/22: 같은 입력에 정답이 둘인 자료)")
     ap.add_argument("--curl", type=float, default=1.0, help="쥘 때 손가락 마디가 따라 굽는 정도 (0 = 11/27 처럼 손끝만)")
     a = ap.parse_args()
     task = load_task(a.task)
@@ -165,15 +166,23 @@ def main():
         return px + rng.normal(0, sigma, px.shape)
 
     for e in range(a.n):
-        cube_xy, pad_xy = sample_layout(task, rng)
+        if int(task.get("pads", 1)) > 1:                     # 12/22: 똑같은 판 둘, 시범은 반반으로 아무 판에나
+            if not (a.both and e % 2):
+                cube_xy, pads = sample_layout2(task, rng)
+            pick = e % 2 if a.both else int(rng.random() < 0.5)
+            pad_xy = pads[pick]
+        else:
+            cube_xy, pad_xy = sample_layout(task, rng)
+            pads, pick = pad_xy[None], 0
         fr = script(task, cube_xy, pad_xy, rng, fps)
         T = len(fr)
         hands = [np.zeros((T, 21, 2)), np.zeros((T, 21, 2))]
-        objs = [np.zeros((T, 2, 2)), np.zeros((T, 2, 2))]
-        pad_pt = np.r_[pad_xy, TABLE_Z]
+        K = 1 + len(pads)
+        objs = [np.zeros((T, K, 2)), np.zeros((T, K, 2))]
+        pad_pt = [np.r_[p, TABLE_Z] for p in pads]
         for k, (p, R, g, cube_c, _) in enumerate(fr):
             H = hand21(p, R, g, a.curl)
-            O = np.array([cube_c + [0, 0, task["cube_size"] / 2], pad_pt])
+            O = np.array([cube_c + [0, 0, task["cube_size"] / 2], *pad_pt])
             for c in range(2):
                 hands[c][k] = project(cals[c], H, a.hand_px)
                 if rng.random() < a.drop:
@@ -182,12 +191,12 @@ def main():
         ep = new_episode_dir(out)
         np.savez_compressed(ep / "hands2d.npz", cam0=hands[0], cam1=hands[1])
         np.savez_compressed(ep / "objects2d.npz", cam0=objs[0], cam1=objs[1],
-                            vis0=np.ones((T, 2), bool), vis1=np.ones((T, 2), bool))
+                            vis0=np.ones((T, K), bool), vis1=np.ones((T, K), bool))
         np.save(ep / "times.npy", np.arange(T) / fps)
         gt = np.array([np.r_[p, g, c, yaw] for p, R, g, c, yaw in fr])
         np.save(ep / "truth.npy", gt)                     # 가짜만: 참 집기점(3)·손가락 사이(1)·정육면체 가운데(3)·손 yaw(1, rad)
         save_meta(ep, {"source": "synthetic", "task": task["name"], "fps": fps, "n_frames": T,
-                       "calib": cal_d, "cube_xy": cube_xy.tolist(), "pad_xy": pad_xy.tolist(),
+                       "calib": cal_d, "cube_xy": cube_xy.tolist(), "pad_xy": pad_xy.tolist(), "pads": np.asarray(pads).tolist(), "pick": pick,
                        "object_points": [op["name"] for op in task["object_points"]],
                        "noise": {"hand_px": a.hand_px, "obj_px": a.obj_px, "drop": a.drop}, "curl": a.curl})
     print(f"가짜 시범 {a.n}개 → {out}")

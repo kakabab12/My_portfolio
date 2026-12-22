@@ -17,18 +17,23 @@ import numpy as np
 import torch
 
 from common import load_task
-from model import PointPolicy
+from model import build
 from points import pose_from_points, robot_points
-from sim_scene import PiperSim, sample_layout
+from sim_scene import PiperSim, sample_layout, sample_layout2
 
 
 class Runner:
-    def __init__(self, ckpt, dev=None, m=0.1):
+    def __init__(self, ckpt, dev=None, m=0.1, ta=0, noise_seed=0):
+        """ta 0 = 박자마다 새로 내고 시간 평균 (논문 Point Policy), ta > 0 = 한 번 내서 ta 걸음 실행하고 다시 (Diffusion Policy)."""
         d = torch.load(ckpt, map_location="cpu", weights_only=False)
         c = d["cfg"]
         self.cfg = c
         self.dev = dev or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.net = PointPolicy(c["n_robot"], c["n_obj"], c["hist"], c["chunk"], c["d"], c["layers"]).to(self.dev)
+        self.net = build(c).to(self.dev)
+        self.diff, self.ta = c.get("head", "det") == "diff", ta
+        self.gen = torch.Generator(self.dev).manual_seed(noise_seed)
+        if self.diff:
+            self.lo, self.hi = np.array(c["lo"], np.float32), np.array(c["hi"], np.float32)
         self.net.load_state_dict(d["state"])
         self.net.eval()
         self.mean, self.std = np.array(c["mean"], np.float32), np.array(c["std"], np.float32)
@@ -43,18 +48,35 @@ class Runner:
         self.k = 0
 
     @torch.no_grad()
+    def predict(self, P, G):
+        """고른 입력 (B, n, H, 3), (B, H) → 앞날 로봇 점 (B, C, N, 3) m, 집게 닫힘 (B, C)."""
+        if self.diff:
+            x = self.net.sample(P, G, gen=self.gen).cpu().numpy()
+            fut = (x[..., :-1].reshape(len(x), x.shape[1], -1, 3) + 1) / 2 * (self.hi - self.lo) + self.lo
+            return fut, (x[..., -1] + 1) / 2
+        fut, gl = self.net(P, G)
+        return fut.cpu().numpy().transpose(0, 2, 1, 3) * self.std + self.mean, torch.sigmoid(gl).cpu().numpy()
+
+    @torch.no_grad()
     def step(self, pts, grip):
         """pts (N+K, 3) 지금 관측, grip 지금 집게 → 다음 걸음 로봇 점 (N,3), 집게 닫힘 확률."""
         self.hist.append(pts.copy())
         self.ghist.append(float(grip))
         P = (np.stack(self.hist, axis=1) - self.mean) / self.std           # (n, H, 3)
         G = np.array(self.ghist, np.float32)
-        fut, gl = self.net(torch.from_numpy(P[None].astype(np.float32)).to(self.dev),
-                           torch.from_numpy(G[None]).to(self.dev))
-        fut = fut[0].cpu().numpy().transpose(1, 0, 2) * self.std + self.mean  # (C, N, 3)
-        gp = torch.sigmoid(gl[0]).cpu().numpy()
-        self.preds.append((self.k, fut, gp))
         C = self.cfg["chunk"]
+        if self.ta and self.preds and self.k - self.preds[-1][0] < self.ta:   # 먼저 낸 것을 이어서 실행
+            k0, fut, gp = self.preds[-1]
+            self.k += 1
+            return fut[self.k - 1 - k0], float(gp[self.k - 1 - k0])
+        Pt = torch.from_numpy(P[None].astype(np.float32)).to(self.dev)
+        fut, gp = self.predict(Pt, torch.from_numpy(G[None]).to(self.dev))
+        fut, gp = fut[0], gp[0]
+        if self.ta:
+            self.preds = [(self.k, fut, gp)]
+            self.k += 1
+            return fut[0], float(gp[0])
+        self.preds.append((self.k, fut, gp))
         self.preds = [p for p in self.preds if self.k - p[0] < C]
         # 다음 걸음 (k+1) 을 두고 낸 예측들: 걸음 j 에서 낸 것의 (k − j) 번째. ACT 처럼 오래된 것에 w = exp(−m·i), i = 0 이 가장 오래됨
         items = sorted(self.preds, key=lambda p: p[0])
@@ -104,9 +126,10 @@ def run_episode(sim, run, task, cube_xy, pad_xy, max_s=20.0, frames=None, wh=(48
             done_k = 0
     sim.closed = False
     sim.run(0.5)
-    c, pp = sim.cube_pos(), sim.pad_pos()
-    return {"success": sim.success(), "lifted": bool(lifted), "seconds": round(sim.t, 1),
-            "cube_to_pad_cm": round(100 * float(np.linalg.norm(c[:2] - pp[:2])), 1),
+    c = sim.cube_pos()
+    dp = [float(np.linalg.norm(c[:2] - p[:2])) for p in sim.pads_pos()]
+    return {"success": sim.success(), "lifted": bool(lifted), "seconds": round(sim.t, 1), "cube_end": np.round(c, 3).tolist(),
+            "cube_to_pad_cm": round(100 * min(dp), 1), "pad": int(np.argmin(dp)),
             "ik_far": int(ik_bad), "rigid_res_mm": round(1000 * res_max, 1)}
 
 
@@ -121,17 +144,19 @@ def main():
     ap.add_argument("--m", type=float, default=0.1, help="시간 평균 지수 (클수록 새 예측보다 옛 예측을 덜 씀… ACT 와 같은 꼴)")
     ap.add_argument("--pos-from", choices=["fit", "center"], default="fit",
                     help="점 → 집게 끝 위치: fit = 강체 맞춤 (11/27), center = 정책이 낸 집게 끝 가운데 점 (12/11)")
+    ap.add_argument("--ta", type=int, default=0, help="0 = 시간 평균 (Point Policy), 8 = 한 번 내서 8걸음 실행 (Diffusion Policy)")
+    ap.add_argument("--noise-seed", type=int, default=0)
     ap.add_argument("--gif-dir", default=None)
     ap.add_argument("--gifs", type=int, default=0)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    run = Runner(a.ckpt, m=a.m)
+    run = Runner(a.ckpt, m=a.m, ta=a.ta, noise_seed=a.noise_seed)
     task = load_task(a.task) if a.task else run.cfg["task"]
     sim = PiperSim(task, ik=a.ik)
     rng = np.random.default_rng(a.seed)
     results = []
     for e in range(a.n):
-        cube_xy, pad_xy = sample_layout(task, rng)
+        cube_xy, pad_xy = (sample_layout2 if sim.n_pads > 1 else sample_layout)(task, rng)
         frames = [] if (a.gif_dir and e < a.gifs) else None
         r = run_episode(sim, run, task, cube_xy, pad_xy, a.max_s, frames, pos_from=a.pos_from)
         r.update(ep=e, cube_xy=np.round(cube_xy, 3).tolist(), pad_xy=np.round(pad_xy, 3).tolist())
@@ -144,7 +169,8 @@ def main():
             imageio.mimsave(gp, frames, duration=1.0 / task["policy_hz"], loop=0)
     n_ok = sum(r["success"] for r in results)
     summ = {"ckpt": a.ckpt, "n": a.n, "success": n_ok, "rate": round(n_ok / a.n, 3),
-            "lifted": sum(r["lifted"] for r in results), "seed": a.seed, "pos_from": a.pos_from}
+            "lifted": sum(r["lifted"] for r in results), "seed": a.seed, "pos_from": a.pos_from,
+            "head": run.cfg.get("head", "det"), "ta": a.ta, "pads": sim.n_pads}
     print(json.dumps(summ))
     if a.out:
         Path(a.out).write_text(json.dumps({"summary": summ, "episodes": results}, indent=1), encoding="utf-8")

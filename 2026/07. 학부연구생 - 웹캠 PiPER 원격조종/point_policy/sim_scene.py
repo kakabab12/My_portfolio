@@ -62,6 +62,7 @@ def cv_camera(calib, task):
 
 class PiperSim:
     def __init__(self, task, cams=None, physics_dt=0.002, ik="numpy", offscreen=(1920, 1080), hand=False):
+        self.n_pads = int(task.get("pads", 1))              # 12/22: 똑같은 판 두 개 (아무 데나 놓아도 됨)
         """cams: {이름: (위치, 사원수, 세로 시야각)} 더 붙일 카메라. 'front' 는 늘 있다.
         ik: "numpy" (webcam_piper piper_kin, 위치 먼저) 또는 "placo" (placo_ik.PlacoIK, QP, point_policy/.venv 필요).
         hand: 그림용 살색 손 (부딪히지 않는 mocap 캡슐, 그리기 무리 3). set_hand 로 옮기고 render(show=...) 로 보이기."""
@@ -93,6 +94,10 @@ class PiperSim:
         pad = wb.add_body(name="pad", pos=[0.3, -0.1, TABLE_Z])
         pad.add_geom(name="pad_geom", type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, 0, 0.0005], size=[ps, ps, 0.0005],
                      rgba=[0.15, 0.35, 0.85, 1], contype=0, conaffinity=0, group=2)
+        if self.n_pads > 1:
+            pad2 = wb.add_body(name="pad2", pos=[0.3, -0.1, TABLE_Z])
+            pad2.add_geom(name="pad2_geom", type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, 0, 0.0005], size=[ps, ps, 0.0005],
+                          rgba=[0.15, 0.35, 0.85, 1], contype=0, conaffinity=0, group=2)
         wb.add_camera(name="front", pos=[0.95, -0.45, 1.42], quat=look_at([0.95, -0.45, 1.42], [0.27, 0.0, 0.93]),
                       fovy=50)
         wb.add_camera(name="close", pos=[0.74, -0.42, 1.36], quat=look_at([0.74, -0.42, 1.36], [0.27, 0.0, 0.98]),
@@ -147,7 +152,10 @@ class PiperSim:
         a = self.cube_qadr
         self.data.qpos[a:a + 3] = [cube_xy[0], cube_xy[1], TABLE_Z + self.cube_h]
         self.data.qpos[a + 3:a + 7] = [1, 0, 0, 0]
-        self.model.body_pos[self.pad_body] = [pad_xy[0], pad_xy[1], TABLE_Z]
+        pads = np.atleast_2d(pad_xy)                        # (2,) 판 하나, (2, 2) 판 둘
+        self.model.body_pos[self.pad_body] = [*pads[0], TABLE_Z]
+        if self.n_pads > 1:
+            self.model.body_pos[self.model.body("pad2").id] = [*pads[1], TABLE_Z]
         self.q_target = q0.copy()
         self.closed = False
         mujoco.mj_forward(self.model, self.data)
@@ -220,11 +228,14 @@ class PiperSim:
     def pad_pos(self):
         return self.model.body_pos[self.pad_body].copy()
 
+    def pads_pos(self):
+        return [self.model.body_pos[self.model.body(n).id].copy() for n in ("pad", "pad2")[:self.n_pads]]
+
     def success(self, margin=0.0):
         """정육면체 가운데가 판 위(가장자리 margin 안쪽)에 있고, 책상에 내려앉았고, 집게가 놓았으면."""
-        c, p = self.cube_pos(), self.pad_pos()
+        c = self.cube_pos()
         half = self.task["pad_size"] / 2 - margin
-        on_pad = abs(c[0] - p[0]) < half and abs(c[1] - p[1]) < half
+        on_pad = any(abs(c[0] - p[0]) < half and abs(c[1] - p[1]) < half for p in self.pads_pos())
         down = c[2] < TABLE_Z + self.cube_h + 0.01
         return bool(on_pad and down and not self.closed)
 
@@ -290,4 +301,14 @@ def sample_layout(task, rng):
         p = np.array([rng.uniform(*task["region_x"]), rng.uniform(*task["region_y"])])
         if np.linalg.norm(c - p) >= task["min_sep"]:
             return c, p
+    raise RuntimeError("자리를 못 뽑음")
+
+
+def sample_layout2(task, rng, pad_sep=0.16):
+    """정육면체 하나와 똑같은 판 둘 (12/22): 판끼리 pad_sep 이상 (둘의 가운데는 어느 판 위도 아님), 정육면체와는 min_sep 이상.
+    돌려주는 판 순서는 늘 왼쪽(y 큰 쪽) 먼저."""
+    for _ in range(100000):
+        c, a, b = (np.array([rng.uniform(*task["region_x"]), rng.uniform(*task["region_y"])]) for _ in range(3))
+        if (np.linalg.norm(a - b) >= pad_sep and min(np.linalg.norm(c - a), np.linalg.norm(c - b)) >= task["min_sep"]):
+            return c, np.array([a, b] if a[1] >= b[1] else [b, a])
     raise RuntimeError("자리를 못 뽑음")
