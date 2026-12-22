@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>08 PiPER 팔 2대</b><br>
-이전: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a></sub></p>
+이전: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a> &nbsp;·&nbsp; 다음: <a href="../09.%20수업%20과제/README.md">09 수업 과제</a></sub></p>
 
 <p align="center">
 <a href="#실물-로봇팔로-처음-1218"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_0_dark.svg"><img src="../../assets/readme/btn_2608_0_light.svg" height="38" alt="실물로 해 본 결과"></picture></a>

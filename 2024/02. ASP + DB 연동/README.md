@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2024년</a> / <b>02 ASP + DB</b><br>
-이전: <a href="../01.%20임베디드%20리눅스%20-%20배달감지%20카메라/README.md">01 배달감지 카메라</a></sub></p>
+이전: <a href="../01.%20임베디드%20리눅스%20-%20배달감지%20카메라/README.md">01 배달감지 카메라</a> &nbsp;·&nbsp; 다음: <a href="../03.%20수업%20과제/README.md">03 수업 과제</a></sub></p>
 
 <!-- readme-header:end -->
 

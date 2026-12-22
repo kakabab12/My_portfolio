@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>03 XAMPP 웹 자기소개서</b><br>
-이전: <a href="../02.%20SW파일럿%20-%20웹%20로봇제어%20UI/README.md">02 웹 로봇제어 UI</a></sub></p>
+이전: <a href="../02.%20SW파일럿%20-%20웹%20로봇제어%20UI/README.md">02 웹 로봇제어 UI</a> &nbsp;·&nbsp; 다음: <a href="../04.%20수업%20과제/README.md">04 수업 과제</a></sub></p>
 
 <!-- readme-header:end -->
 
