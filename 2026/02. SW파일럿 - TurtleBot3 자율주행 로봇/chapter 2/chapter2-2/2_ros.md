@@ -21,5 +21,3 @@ ROS(Robot Operating System)는 로봇 응용 프로그램을 개발하기 위한
 ## 2. 실습 결과
 - **설치 환경:** Ubuntu 22.04 + ROS2 Humble
 - **실습 내용:** `demo_nodes_cpp` 패키지의 Talker/Listener 노드를 동시에 실행하여 메시지 통신 확인 완료.
-- **실행 화면 캡처:**
-  ![실행결과](./ros2_demo.png)
