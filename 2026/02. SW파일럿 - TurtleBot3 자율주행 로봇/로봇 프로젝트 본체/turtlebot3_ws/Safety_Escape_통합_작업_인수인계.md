@@ -441,7 +441,7 @@ next waypoint
 → 거리 기준만 사용하면 Safety Stop 오작동 가능
 ```
 
-따라서 현재 방향은 **"현재 LiDAR에는 존재하지만 저장된 Static Map에서는 원래 Free Space였던 전방 장애물"**을 Unexpected Obstacle 후보로 판단하는 것이다.
+따라서 현재 방향은 <b>"현재 LiDAR에는 존재하지만 저장된 Static Map에서는 원래 Free Space였던 전방 장애물"</b>을 Unexpected Obstacle 후보로 판단하는 것이다.
 
 ---
 
