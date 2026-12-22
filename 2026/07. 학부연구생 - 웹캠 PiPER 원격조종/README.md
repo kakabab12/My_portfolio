@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2607_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2607_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2607_dark.webp">
   <img src="../../assets/readme/2607_light.webp" width="100%" alt="웹캠으로 실물 PiPER 원격조종. 사람 손을 재서 연구실 로봇팔이 따라 집게 합니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>07 웹캠 PiPER</b><br>
 이전: <a href="../06.%20웹서버%20DB%20연동%20기초/README.md">06 웹서버 + DB</a> &nbsp;·&nbsp; 다음: <a href="../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/README.md">08 PiPER 팔 2대</a></sub></p>

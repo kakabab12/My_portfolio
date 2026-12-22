@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2503_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2503_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2503_dark.svg">
   <img src="../../assets/readme/2503_light.svg" width="100%" alt="XAMPP 웹 자기소개서. Apache, PHP, MySQL 위에서 만든 첫 자기소개 사이트 (2025-07)">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>03 XAMPP 웹 자기소개서</b><br>
 이전: <a href="../02.%20SW파일럿%20-%20웹%20로봇제어%20UI/README.md">02 웹 로봇제어 UI</a></sub></p>

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2604_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2604_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2604_dark.webp">
   <img src="../../assets/readme/2604_light.webp" width="100%" alt="수술 위험도와 수술 시간 예측. 수술 전 데이터로 예측하고 그렇게 판단한 근거까지 보여 줍니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>04 수술 위험도 예측</b><br>
 이전: <a href="../03.%20캡스톤%20-%20스마트팩토리%20비전검사/README.md">03 스마트팩토리 비전 검사</a> &nbsp;·&nbsp; 다음: <a href="../05.%20웹캠%20로봇팔%20원격조종/README.md">05 웹캠 로봇팔</a></sub></p>

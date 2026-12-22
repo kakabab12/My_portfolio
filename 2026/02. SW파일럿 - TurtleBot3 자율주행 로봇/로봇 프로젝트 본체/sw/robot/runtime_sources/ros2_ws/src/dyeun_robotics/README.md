@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../../../../assets/readme/2602_pbl_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../../../../../assets/readme/2602_pbl_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../../../../../assets/readme/2602_pbl_dark.svg">
   <img src="../../../../../../../../../assets/readme/2602_pbl_light.svg" width="100%" alt="SW 파일럿 로보틱스 PBL. 선을 따라 움직이는 운반 로봇을 만든 학습 기록입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../../../../../README.md">포트폴리오</a> / <a href="../../../../../../../../README.md">2026년</a> / <a href="../../../../../../../README.md">02 TurtleBot3</a> / <a href="../../../../../../README.md">로봇 프로젝트 본체</a> / <a href="../../../../README.md">손짓 조종</a> / <a href="../../../README.md">실행 소스 묶음</a> / <b>로보틱스 PBL</b></sub></p>
 

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../assets/readme/2026_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../assets/readme/2026_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/2026_dark.webp">
   <img src="../assets/readme/2026_light.webp" width="100%" alt="2026년 작업. 학부연구생, 기업 인턴, 캡스톤, 팀 로봇, 대회까지 여덟 가지입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../README.md">포트폴리오</a> / <b>2026년</b><br>
 다음: <a href="../2025/README.md">2025년</a></sub></p>

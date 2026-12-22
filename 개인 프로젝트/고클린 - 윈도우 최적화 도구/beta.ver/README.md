@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/me_goclean_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../../assets/readme/me_goclean_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/me_goclean_dark.webp">
   <img src="../../../assets/readme/me_goclean_light.webp" width="100%" alt="SYSTEM CLEANER. PC 청소, 게임 모드, 진단을 한 화면에 모았습니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">개인 프로젝트</a> / <b>윈도우 최적화 도구</b></sub></p>
 

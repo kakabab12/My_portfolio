@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2602_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2602_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2602_dark.webp">
   <img src="../../assets/readme/2602_light.webp" width="100%" alt="TurtleBot3 자율주행 로봇. 네 가지 방법으로 조종하고, 지도를 만들어 스스로 순찰합니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>02 TurtleBot3</b><br>
 이전: <a href="../01.%20광명테크%20인턴%20-%20배리어프리%20키오스크/README.md">01 배리어프리 키오스크</a> &nbsp;·&nbsp; 다음: <a href="../03.%20캡스톤%20-%20스마트팩토리%20비전검사/README.md">03 스마트팩토리 비전 검사</a></sub></p>

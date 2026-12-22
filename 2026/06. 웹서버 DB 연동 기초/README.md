@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2606_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2606_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2606_dark.webp">
   <img src="../../assets/readme/2606_light.webp" width="100%" alt="웹 서버와 DB 연동 기초. 같은 방명록을 서버와 DB 만 바꿔 만들고 15챕터 교재를 썼습니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>06 웹서버 + DB</b><br>
 이전: <a href="../05.%20웹캠%20로봇팔%20원격조종/README.md">05 웹캠 로봇팔</a> &nbsp;·&nbsp; 다음: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a></sub></p>

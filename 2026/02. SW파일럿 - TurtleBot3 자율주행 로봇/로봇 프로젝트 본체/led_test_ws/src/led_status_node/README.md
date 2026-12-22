@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_led_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../../assets/readme/2602_led_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_led_dark.svg">
   <img src="../../../../../../assets/readme/2602_led_light.svg" width="100%" alt="Jetson LED 시험. ROS 2 로 초록과 빨간 LED 를 켜고 끕니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../../README.md">포트폴리오</a> / <a href="../../../../../README.md">2026년</a> / <a href="../../../../README.md">02 TurtleBot3</a> / <a href="../../../README.md">로봇 프로젝트 본체</a> / <b>LED 시험</b><br>
 이전: <a href="../../../sw/robot/README.md">손짓 조종</a> &nbsp;·&nbsp; 다음: <a href="../../../TurtleBot3_오류_분석_및_해결_2026-08-17/README.md">오류 분석</a></sub></p>

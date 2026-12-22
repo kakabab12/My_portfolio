@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2602_robot_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_dark.svg">
   <img src="../../../../../assets/readme/2602_robot_light.svg" width="100%" alt="손짓으로 TurtleBot3 조종. 젯슨 오린 나노에서 Flask 와 ROS 2 로 돌립니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">02 TurtleBot3</a> / <a href="../../README.md">로봇 프로젝트 본체</a> / <b>손짓 조종</b><br>
 다음: <a href="../../led_test_ws/src/led_status_node/README.md">LED 시험</a></sub></p>

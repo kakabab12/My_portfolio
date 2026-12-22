@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_depth_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_depth_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_depth_dark.svg">
   <img src="../../../../../assets/readme/2601_depth_light.svg" width="100%" alt="CPU 실시간 깊이 추정. 일반 카메라로 깊이를 어림하고, 깊이에 따라 조명을 바꿉니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <b>실시간 깊이 추정</b><br>
 이전: <a href="../../gesture_kiosk/README.md">리모콘 ui (최종본)</a> &nbsp;·&nbsp; 다음: <a href="../../../gesture_model/README.md">gesture_model</a></sub></p>

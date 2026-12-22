@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2605_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2605_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2605_dark.webp">
   <img src="../../assets/readme/2605_light.webp" width="100%" alt="웹캠 하나로 로봇팔 원격조종. 팔꿈치를 90° 굽히면 로봇도 90° 굽게 했습니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>05 웹캠 로봇팔</b><br>
 이전: <a href="../04.%20메디컬%20머신러닝%20대회/README.md">04 수술 위험도 예측</a> &nbsp;·&nbsp; 다음: <a href="../06.%20웹서버%20DB%20연동%20기초/README.md">06 웹서버 + DB</a></sub></p>

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../assets/readme/2021_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../assets/readme/2021_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/2021_dark.svg">
   <img src="../assets/readme/2021_light.svg" width="100%" alt="2021년 작업. Node.js 와 MongoDB 를 처음 써 본 해입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../README.md">포트폴리오</a> / <b>2021년</b><br>
 이전: <a href="../2024/README.md">2024년</a> &nbsp;·&nbsp; 다음: <a href="../개인%20프로젝트/README.md">개인 프로젝트</a></sub></p>

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_final_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_final_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_final_dark.svg">
   <img src="../../../../assets/readme/2601_final_light.svg" width="100%" alt="gesture_kiosk 최종본. 헤드트래커와 손 제스처를 모두 넣은 마지막 판입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <b>리모콘 ui (최종본)</b><br>
 다음: <a href="../사이드%20프로젝트/depth_realtime/README.md">실시간 깊이 추정</a></sub></p>

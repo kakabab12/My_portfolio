@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v1_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../assets/readme/2605_v1_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v1_dark.svg">
   <img src="../../../assets/readme/2605_v1_light.svg" width="100%" alt="1일차 판, 2D 좌표로 따라 하기. 2026-08-21, 웹캠의 x, y 좌표만 씁니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">05 웹캠 로봇팔</a> / <b>1일차 판</b><br>
 다음: <a href="../lerobot%20연동판/README.md">lerobot 연동판</a></sub></p>

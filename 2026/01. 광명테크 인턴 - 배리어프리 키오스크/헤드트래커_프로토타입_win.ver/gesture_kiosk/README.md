@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_win_k_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_win_k_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_win_k_dark.svg">
   <img src="../../../../assets/readme/2601_win_k_light.svg" width="100%" alt="gesture_kiosk, 헤드트래커 윈도우판. 얼굴의 점을 읽어 커서를 움직입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">헤드트래커 윈도우판</a> / <b>gesture_kiosk</b></sub></p>
 

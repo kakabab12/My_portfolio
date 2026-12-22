@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2608_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2608_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2608_dark.webp">
   <img src="../../assets/readme/2608_light.webp" width="100%" alt="두 손으로 로봇팔 두 대 조종. 왼손은 왼팔을, 오른손은 오른팔을 움직이고 두 팔이 부딪히지 않게 막습니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>08 PiPER 팔 2대</b><br>
 이전: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a></sub></p>
@@ -16,12 +16,12 @@
 <a href="https://github.com/kakabab12/LAB-1309/tree/main/13_PiPER_팔2대_조종"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_2_dark.svg"><img src="../../assets/readme/btn_2608_2_light.svg" height="38" alt="연구 기록"></picture></a>
 </p>
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/stats_08_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../assets/readme/stats_08_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/stats_08_dark.svg">
   <img src="../../assets/readme/stats_08_light.svg" width="100%" alt="왼손 · 오른손이 잡힌 비율 96 · 94% (두 손 녹화 366장면, 손 9점), 막대를 두 팔로 같이 들기 4 / 4 (시뮬, 각본으로 만든 손), 손 방향이 장면마다 바뀐 크기 13.9° → 8.3° (손 점 21개 → 9개), 처음 자세로 돌아간 관절 차 0.32° 안 (실물 한 대, 1.5초)">
-</picture>
+</picture></p>
 
 <!-- readme-header:end -->
 

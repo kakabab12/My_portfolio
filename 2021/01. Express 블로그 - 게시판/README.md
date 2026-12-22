@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2101_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2101_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2101_dark.webp">
   <img src="../../assets/readme/2101_light.webp" width="100%" alt="Express 블로그. 글을 쓰고 읽고 댓글을 다는 게시판입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2021년</a> / <b>01 Express 블로그</b></sub></p>
 

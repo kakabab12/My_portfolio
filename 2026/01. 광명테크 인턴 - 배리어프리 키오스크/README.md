@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2601_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2601_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2601_dark.webp">
   <img src="../../assets/readme/2601_light.webp" width="100%" alt="배리어프리 키오스크 입력 장치. 손을 쓰기 어려운 사람이 고개와 입만으로 민원발급기를 쓰게 합니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>01 배리어프리 키오스크</b><br>
 다음: <a href="../02.%20SW파일럿%20-%20TurtleBot3%20자율주행%20로봇/README.md">02 TurtleBot3</a></sub></p>
@@ -16,12 +16,12 @@
 <a href="리모콘%20ui/gesture_kiosk/데이터%20수치/그림/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2601_2_dark.svg"><img src="../../assets/readme/btn_2601_2_light.svg" height="38" alt="측정 그림"></picture></a>
 </p>
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../assets/readme/stats_01_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_dark.svg">
   <img src="../../assets/readme/stats_01_light.svg" width="100%" alt="배포 용량 1.1 GB (8 GB 에서 86% 줄임), 화면 1프레임 10.4 ms (19.8 ms 에서 47% 줄임), 끌기 중 커서 떨림 0.78 px (2.05 px 에서 62% 줄임), 카메라 고장 뒤 자동 복구 4초 안 (전에는 조용히 멈춤)">
-</picture>
+</picture></p>
 
 <!-- readme-header:end -->
 

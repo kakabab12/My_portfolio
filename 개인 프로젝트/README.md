@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../assets/readme/me_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../assets/readme/me_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/me_dark.svg">
   <img src="../assets/readme/me_light.svg" width="100%" alt="개인 프로젝트. 연도를 정하기 어렵거나 오래 이어 온 작업입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../README.md">포트폴리오</a> / <b>개인 프로젝트</b><br>
 이전: <a href="../2021/README.md">2021년</a></sub></p>

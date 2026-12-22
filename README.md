@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/home_m_dark.webp">
   <source media="(max-width: 600px)" srcset="assets/readme/home_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/home_dark.webp">
   <img src="assets/readme/home_light.webp" width="100%" alt="카메라로 사람을 읽어 기계를 움직입니다. 키오스크 입력 장치, 자율주행 로봇, 비전 검사 설비, 연구실 로봇팔을 만들었습니다">
-</picture>
+</picture></p>
 
 <p align="center">
 <a href="https://www.youtube.com/shorts/RBSCCwu8Yuc"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn_home_0_dark.svg"><img src="assets/readme/btn_home_0_light.svg" height="38" alt="로봇팔 시연 영상"></picture></a>
@@ -15,12 +15,12 @@
 <a href="실행_가이드.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn_home_4_dark.svg"><img src="assets/readme/btn_home_4_light.svg" height="38" alt="실행 가이드"></picture></a>
 </p>
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/stats_home_m_dark.svg">
   <source media="(max-width: 600px)" srcset="assets/readme/stats_home_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stats_home_dark.svg">
   <img src="assets/readme/stats_home_light.svg" width="100%" alt="말로 시킨 물건 옮기기 81% (시뮬레이션 150장면, VLA + 다듬기), 키오스크 화면 1프레임 10.4 ms (19.8 ms 에서 47% 줄임), 실물 로봇팔이 목표를 따라간 오차 0.7 cm (중간값, 80초 시험), 로봇팔 통 적재 3단계 99.0% (시뮬레이션 기본 장면, 논문)">
-</picture>
+</picture></p>
 
 <!-- readme-header:end -->
 

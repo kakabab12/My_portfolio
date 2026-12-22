@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../../../../../assets/readme/2602_sound_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../../../../../../assets/readme/2602_sound_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../../../../../../assets/readme/2602_sound_dark.svg">
   <img src="../../../../../../../../../../assets/readme/2602_sound_light.svg" width="100%" alt="기어박스 소리 이상 감지. 마이크 소리를 3초마다 듣고 정상인지 판정합니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../../../../../../README.md">포트폴리오</a> / <a href="../../../../../../../../../README.md">2026년</a> / <a href="../../../../../../../../README.md">02 TurtleBot3</a> / <a href="../../../../../../../README.md">로봇 프로젝트 본체</a> / <a href="../../../../../README.md">손짓 조종</a> / <a href="../../../../README.md">실행 소스 묶음</a> / <a href="../README.md">로보틱스 PBL</a> / <b>소리 이상 감지</b></sub></p>
 

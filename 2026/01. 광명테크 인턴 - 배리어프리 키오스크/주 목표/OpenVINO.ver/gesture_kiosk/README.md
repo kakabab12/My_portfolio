@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_ov_k_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_ov_k_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_ov_k_dark.svg">
   <img src="../../../../../assets/readme/2601_ov_k_light.svg" width="100%" alt="gesture_kiosk, OpenVINO 판. 그래픽카드가 있는지 스스로 찾아 맞춥니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">OpenVINO.ver</a> / <b>gesture_kiosk</b></sub></p>
 

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2402_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2402_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2402_dark.svg">
   <img src="../../assets/readme/2402_light.svg" width="100%" alt="ASP + DB 연동. Access 데이터베이스를 조회하고, 넣고, 고치고, 지웠습니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2024년</a> / <b>02 ASP + DB</b><br>
 이전: <a href="../01.%20임베디드%20리눅스%20-%20배달감지%20카메라/README.md">01 배달감지 카메라</a></sub></p>

@@ -1,11 +1,11 @@
 <!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-<picture>
+<p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2501_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2501_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2501_dark.webp">
   <img src="../../assets/readme/2501_light.webp" width="100%" alt="라즈베리파이 선별 시스템. 카메라로 크기와 불량을 가려 아두이노 분류기를 움직입니다">
-</picture>
+</picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>01 라즈베리파이 선별</b><br>
 다음: <a href="../02.%20SW파일럿%20-%20웹%20로봇제어%20UI/README.md">02 웹 로봇제어 UI</a></sub></p>

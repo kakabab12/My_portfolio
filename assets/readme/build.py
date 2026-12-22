@@ -53,10 +53,10 @@ def draw(job):
 
 def picture(src, slug, ex, alt):
     u = lambda n: rel(src, f"assets/readme/{slug}_{n}.{ex}")
-    return (f'<picture>\n  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="{u("m_dark")}">\n'
+    return (f'<p align="center"><picture>\n  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="{u("m_dark")}">\n'
             f'  <source media="(max-width: 600px)" srcset="{u("m_light")}">\n'
             f'  <source media="(prefers-color-scheme: dark)" srcset="{u("dark")}">\n'
-            f'  <img src="{u("light")}" width="100%" alt="{escape(alt, quote=True)}">\n</picture>')
+            f'  <img src="{u("light")}" width="100%" alt="{escape(alt, quote=True)}">\n</picture></p>')
 
 
 def parent(path):
