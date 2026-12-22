@@ -1,12 +1,22 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 2025년 작업
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../assets/readme/2025_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../assets/readme/2025_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/2025_dark.svg">
+  <img src="../assets/readme/2025_light.svg" width="100%" alt="2025년 작업. 라즈베리파이 선별 시스템, 웹으로 움직이는 로봇, 웹 자기소개서">
+</picture>
+
+<p align="center"><sub><a href="../README.md">포트폴리오</a> / <b>2025년</b><br>
+이전: <a href="../2026/README.md">2026년</a> &nbsp;·&nbsp; 다음: <a href="../2024/README.md">2024년</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 라즈베리파이 실전 · 웹 기반 로봇 제어 · 웹 자기소개서
 
 </div>
-
----
 
 **모자란 하드웨어에서 AI를 돌리는 일**을 처음 제대로 겪은 해입니다.
 그래픽카드 없는 라즈베리파이에서 YOLO를 CPU로 굴려 보고 나서야 최적화가 왜
@@ -26,8 +36,6 @@
 </tr>
 </table>
 
----
-
 ## 01. 캡스톤 - 라즈베리파이 선별시스템 — 캡스톤 1단계
 
 ```
@@ -42,11 +50,11 @@
 |---|---|
 | `app_base.py` | 초기판 — 픽셀을 3D 물리 좌표로 변환해 `MOVE:x,y,z`를 보냅니다 |
 | `app_ck.py` | 메인 — 크기·불량으로 6가지로 분류해 `SORT:x`를 보냅니다 |
-| **`sucess.py`** | ★ **최종 안정판** — 불량 기준을 조이고 무게중심 계산과 조준 십자선 UI를 더했습니다 |
+| **`sucess.py`** | **최종 안정판** — 불량 기준을 조이고 무게중심 계산과 조준 십자선 UI를 더했습니다 |
 
 여기에 **GPU 버전**(젯슨 + FastAPI + TensorRT + Gemini 관제 챗봇)까지 함께 있습니다.
 
-★ 이 프로젝트는 **캡스톤 디자인의 1단계**입니다. 2단계는
+이 프로젝트는 **캡스톤 디자인의 1단계**입니다. 2단계는
 [2026/03. 캡스톤 — 스마트팩토리 비전검사](../2026/03.%20캡스톤%20-%20스마트팩토리%20비전검사/)로 이어집니다.
 
 ## 02. SW파일럿 — 웹 로봇제어 UI

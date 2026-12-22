@@ -1,6 +1,31 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 두 손으로 로봇팔 PiPER 두 대 조종
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2608_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2608_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2608_dark.webp">
+  <img src="../../assets/readme/2608_light.webp" width="100%" alt="두 손으로 로봇팔 두 대 조종. 왼손은 왼팔을, 오른손은 오른팔을 움직이고 두 팔이 부딪히지 않게 막습니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>08 PiPER 팔 2대</b><br>
+이전: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a></sub></p>
+
+<p align="center">
+<a href="#실물-로봇팔로-처음-1218"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_0_dark.svg"><img src="../../assets/readme/btn_2608_0_light.svg" height="38" alt="실물로 해 본 결과"></picture></a>
+<a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_1_dark.svg"><img src="../../assets/readme/btn_2608_1_light.svg" height="38" alt="한 대 조종 (07번)"></picture></a>
+<a href="https://github.com/kakabab12/LAB-1309/tree/main/13_PiPER_팔2대_조종"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_2_dark.svg"><img src="../../assets/readme/btn_2608_2_light.svg" height="38" alt="연구 기록"></picture></a>
+</p>
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/stats_08_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/stats_08_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/stats_08_dark.svg">
+  <img src="../../assets/readme/stats_08_light.svg" width="100%" alt="왼손 · 오른손이 잡힌 비율 96 · 94% (두 손 녹화 366장면, 손 9점), 막대를 두 팔로 같이 들기 4 / 4 (시뮬, 각본으로 만든 손), 손 방향이 장면마다 바뀐 크기 13.9° → 8.3° (손 점 21개 → 9개), 처음 자세로 돌아간 관절 차 0.32° 안 (실물 한 대, 1.5초)">
+</picture>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](../../기술_용어집.md#python)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)](../../기술_용어집.md#mediapipe)
@@ -11,8 +36,6 @@
 
 </div>
 
----
-
 [07. 웹캠 PiPER 원격조종](../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/)(한 손으로 로봇팔 한 대)에서 이어진 작업입니다.
 두 팔이 함께 하는 일(물체를 동시에 옮기기, 긴 막대를 같이 들기)의 시범을 모으려고 두 대 기준으로 새로 만들었습니다.
 
@@ -20,17 +43,17 @@
 <img src="assets/시뮬_팔2대.gif" width="90%" alt="시뮬 PiPER 두 대가 물체를 각자 옮기고 막대를 같이 드는 장면"><br>
 <sub>시뮬 PiPER 두 대입니다. 사람 손 대신 각본으로 만든 가짜 두 손을 넣었습니다. 앞에서 본 모습이라 화면 오른쪽이 왼팔입니다.</sub></p>
 
-> 12/9 에 진짜 두 손으로 시뮬 로봇팔 두 대를 조종해 큐브 두 개를 판 위에 옮겼습니다 ([아래](#진짜-두-손으로-129)). 실물 로봇팔 두 대는 아직 측정해 보지 않았습니다.
->
-> 12/11 부터는 손 점을 논문 Point Policy 처럼 9개(손목·엄지·검지)만 씁니다 ([아래](#손-점-9개로-1211)).
->
-> 논문 Point Policy 와 무엇이 같고 다른지, 무엇을 새로 만들었는지는 [아래](#논문-point-policy-와-다른-점)에 모았습니다.
->
-> 12/16 직접 3D 프린트한 80 cm 스탠드에 웹캠을 달고, 웹캠 화질을 2048×1536 으로 올렸습니다 ([아래](#80-cm-스탠드와-화질-20481536-1216)).
->
-> 같은 날 손목을 돌리면 집게도 같은 각만큼 돌게 바꿔, 가로로 놓인 물체도 잡을 수 있게 했습니다 ([아래](#손목을-돌리면-집게도-돌게-1216)).
->
-> 12/18 돌아온 실물 로봇팔 한 대로 이 프로그램(손 9점, 손목 돌림)을 처음 돌려, 손으로 물건을 원하는 자리에 옮겨 놓았습니다 ([아래](#실물-로봇팔로-처음-1218)). 다른 PC 에서 받아 `setup.sh` 한 번으로 쓸 수 있게 했습니다.
+## 최근 소식
+
+| 날짜 | 한 일 |
+|---|---|
+| 12/18 | 돌아온 실물 로봇팔 한 대로 이 프로그램을 처음 돌려, 손으로 물건을 원하는 자리에 옮겨 놓았습니다 ([자세히](#실물-로봇팔로-처음-1218)). 깃허브에서 받아 `setup.sh` 로 설치할 수 있게 했습니다 |
+| 12/16 | 손목을 돌리면 집게도 같은 각만큼 돌게 바꿔, 가로로 놓인 물체도 잡을 수 있게 했습니다 ([자세히](#손목을-돌리면-집게도-돌게-1216)) |
+| 12/16 | 직접 3D 프린트한 80 cm 스탠드에 웹캠을 달고, 웹캠 화질을 2048×1536 으로 올렸습니다 ([자세히](#80-cm-스탠드와-화질-20481536-1216)) |
+| 12/11 | 손 점을 논문 Point Policy 처럼 9개(손목·엄지·검지)만 쓰게 했습니다 ([자세히](#손-점-9개로-1211)) |
+| 12/9 | 진짜 두 손으로 시뮬 로봇팔 두 대를 조종해 큐브 두 개를 판 위에 옮겼습니다 ([자세히](#진짜-두-손으로-129)) |
+
+실물 로봇팔 두 대를 같이 움직이는 것은 아직 측정해 보지 않았습니다. 논문 Point Policy 와 무엇이 같고 다른지는 [아래](#논문-point-policy-와-다른-점)에 모았습니다.
 
 ## 한 대에서 두 대로 가면 생기는 문제
 
@@ -200,7 +223,7 @@ MediaPipe 21점 중 손목 1, 엄지 4, 검지 4 만 두 카메라로 삼각측�
 
 <img src="assets/스탠드_1216.jpg" width="26%" align="right" alt="책상 위 80 cm 3D 프린트 스탠드 꼭대기에 웹캠이 아래를 보고 달려 있는 사진">
 
-직접 설계해 3D 프린트한 80 cm 스탠드([설계 파일은 07](../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/#카메라-기둥-3d-프린팅))에 웹캠 한 대를 달았습니다 (오른쪽 사진, 두 번째 스탠드는 출력 중).
+직접 설계해 3D 프린트한 80 cm 스탠드([설계 파일은 07](../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/#카메라-기둥-3d-프린팅))에 웹캠 한 대를 달았습니다 (오른쪽 사진, 두 번째 스탠드는 그날 출력하고 있었습니다).
 두 웹캠을 같이 15초 녹화하니 두 손을 찾은 장면이 스탠드 웹캠 99%, 모니터 위 웹캠 100% 였습니다 (카메라마다 잰 것).
 
 같은 날 웹캠 화질을 1280×960 에서 2048×1536 으로 올렸습니다. 이 웹캠은 리눅스에서 QHD(2560×1440)가 없어서, 같은 4:3 꼴 중 더 큰 두 해상도를 재 보고 골랐습니다.

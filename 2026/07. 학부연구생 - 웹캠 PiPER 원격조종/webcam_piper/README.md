@@ -1,4 +1,16 @@
-# 웹캠 하나로 PiPER 원격조종 (webcam_piper)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2607_webcam_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/2607_webcam_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2607_webcam_dark.svg">
+  <img src="../../../assets/readme/2607_webcam_light.svg" width="100%" alt="webcam_piper 프로그램. 웹캠으로 손을 재서 PiPER 한 대를 움직이고 시범을 기록합니다">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">07 웹캠 PiPER</a> / <b>webcam_piper</b><br>
+다음: <a href="../point_policy/README.md">point_policy</a></sub></p>
+
+<!-- readme-header:end -->
 
 > 이 폴더는 한 대 조종을 11/30 에 멈춰 둔 사본입니다. 팔 두 대 조종(12/1 부터)과 최신 공용 파일(손 9점, 종이 보정, 렌즈, 화질 2048×1536 등)은 [08. PiPER 로봇팔 2대 조종](../../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/) 에 있습니다.
 
@@ -120,7 +132,7 @@ My_portfolio `2026/05. 웹캠 로봇팔 원격조종` (SO-ARM101, LeRobot) 을 �
 
 **사람 쪽 (노트북)**
 ```
- [노트북] ── 60~70 cm ──> [A4 종이]        🙋 사람
+ [노트북] ── 60~70 cm ──> [A4 종이]        사람
  화면을 세우고 살짝 앞으로 숙여        가로로 놓고, 한가운데에 연필로 +
  종이 네 모서리가 다 보이게           (가운데 = 왼쪽에서 148 mm, 앞에서 105 mm)
 ```

@@ -1,4 +1,15 @@
-# gesture_kiosk — 제스처 인식 배리어프리 민원발급기 (추론)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_gm2_k_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_gm2_k_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_gm2_k_dark.svg">
+  <img src="../../../../../assets/readme/2601_gm2_k_light.svg" width="100%" alt="gesture_kiosk, 손끝 방향판. 본체에서 갈라져 나온 방향 판정 판입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">GMtech_project2</a> / <b>gesture_kiosk</b></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. USB 카메라 1대로 제스처를 실시간 인식해
 키오스크 프로그램으로 이벤트를 전달합니다. **기획서(기획서.docx)의
@@ -50,7 +61,7 @@ py main.py --debug                  :: + 카메라·판정 계기판 창을 켠 
   — 대신 쥔 뒤 그 자리에 잠깐 머물러야 합니다. 쥐자마자 쓸면 명령(back·home·confirm)
   으로 갈립니다. 이 정지 조건이 없으면 주먹을 만드는 순간 select가 나가 명령 3종이
   매번 오발을 달고 다닙니다
-  ⚠ **아래 쓸기(down·temp_*_bottom)는 팔을 내리는 동작과 구분되지 않는다** —
+  **아래 쓸기(down·temp_*_bottom)는 팔을 내리는 동작과 구분되지 않는다** —
   실측 2회로 확인했고(위치·거리 모두 겹침) 사용자 결정으로 오발을 감수합니다.
   팔을 내릴 때 아래 이벤트가 한 번 나갈 수 있다 (docs/TODO.md)
 - **2026-08-03 개편**(사용자 결정) 두 가지: ①탐색 계층과 temp 계층의 손 모양을
@@ -99,7 +110,7 @@ gesture_kiosk/
 │   ├─ postprocess/hand_shape.py     # 손 모양 — 주먹/한 손가락/손바닥 (21점 기하 규칙)
 │   ├─ postprocess/gesture_filter.py # 동작 판정 — 모양 래치 + 첫 선 궤적 + 탭 클릭
 │   ├─ pipeline/realtime_loop.py     # 실시간 루프 조립 (멀티스레딩)
-│   └─ pipeline/event_sender.py      # ★ 회사 프로그램 연동 접점 (stdio/console)
+│   └─ pipeline/event_sender.py      # [연동] 회사 프로그램 연동 접점 (stdio/console)
 ├─ scripts/                 # calibrate(임계 자동 보정) · pipe_listen · download_weights
 │                           #   · benchmark · smoke_test · eval_accuracy
 ├─ tests/                   # 단위 테스트 250건 (카메라·모델 없이 실행 가능)
@@ -107,7 +118,7 @@ gesture_kiosk/
 └─ docs/TODO.md             # 작업 분해 및 회사 확인 필요 항목
 ```
 
-★ 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
+`[연동]` 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
 
 ## 실행 모드
 

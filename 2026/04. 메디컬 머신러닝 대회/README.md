@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 수술 위험도·예상시간 예측 AI
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2604_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2604_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2604_dark.webp">
+  <img src="../../assets/readme/2604_light.webp" width="100%" alt="수술 위험도와 수술 시간 예측. 수술 전 데이터로 예측하고 그렇게 판단한 근거까지 보여 줍니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>04 수술 위험도 예측</b><br>
+이전: <a href="../03.%20캡스톤%20-%20스마트팩토리%20비전검사/README.md">03 스마트팩토리 비전 검사</a> &nbsp;·&nbsp; 다음: <a href="../05.%20웹캠%20로봇팔%20원격조종/README.md">05 웹캠 로봇팔</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![LightGBM](https://img.shields.io/badge/LightGBM-9ACD32?style=flat-square)](../../기술_용어집.md#lightgbm)
 [![XGBoost](https://img.shields.io/badge/XGBoost-EB0C0C?style=flat-square)](../../기술_용어집.md#xgboost)
@@ -11,8 +23,6 @@
 **머신러닝 대회** · `2026.05` · 데이터셋: **INSPIRE** (공개 수술기간 의료 데이터)
 
 </div>
-
----
 
 수술 기록·진단·검사·활력징후 데이터를 합쳐 **두 가지를 함께 예측**하고,
 **왜 그렇게 판단했는지 의료진에게 설명**까지 하는 시스템입니다.
@@ -42,8 +52,6 @@ flowchart TD
 <sub>ICU 입원 위험도 모델의 SHAP 요약 — 점 하나가 환자 한 명이고, 오른쪽으로 갈수록 위험을 높인 변수입니다.
 <code>test.py</code>가 만든 그림(<a href="AI/shap_classification.png">원본</a>)에서 한글이 깨진 제목만 잘라냈습니다</sub></p>
 
----
-
 ## 가장 신경 쓴 세 가지
 
 **① 데이터 누수 차단** — 의료 예측에서 제일 흔한 실수가 **미래 정보를 학습에 섞는
@@ -57,15 +65,13 @@ SHAP으로 **전체 변수 중요도**와 **환자별 폭포수 차트**("이 �
 **③ 임상 보정** — AI가 내놓은 단순 확률값에 **ASA 등급·응급 여부·혈액검사 수치** 등
 의료 지식을 더해 위험도를 보정하는 로직을 서버에 넣었습니다.
 
----
-
 ## 파일별 설명
 
 ### 학습 및 평가
 
 | 파일 | 설명 |
 |---|---|
-| **`train.py`** | ★ 메인 학습 파이프라인. 원본을 병합·전처리한 뒤 LightGBM 분류·회귀 모델을 함께 학습시켜 `.pkl`로 저장합니다 |
+| **`train.py`** | 메인 학습 파이프라인. 원본을 병합·전처리한 뒤 LightGBM 분류·회귀 모델을 함께 학습시켜 `.pkl`로 저장합니다 |
 | `test.py` | 평가와 **SHAP 변수 중요도 추출**. 분류·회귀 각각의 Summary Plot을 만듭니다 |
 | `model_cls.pkl` / `model_reg.pkl` | 학습된 분류 / 회귀 모델 |
 | `encoders.pkl`, `features.pkl`, `medians.pkl` | 전처리 인코더·특성 정의·결측치 대체값 |
@@ -89,6 +95,6 @@ SHAP으로 **전체 변수 중요도**와 **환자별 폭포수 차트**("이 �
 
 ---
 
-> ⚠ `AI/inspire-a-publicly-available-research-dataset-.../`는 원본 공개 데이터셋이며,
+> 주의: `AI/inspire-a-publicly-available-research-dataset-.../`는 원본 공개 데이터셋이며,
 > 해당 폴더의 `LICENSE.txt` 조건을 따릅니다.
 > 파일별 상세 설명 원본은 [`AI  폴더 코드 설명.md`](AI%20%20폴더%20코드%20설명.md) 참고.

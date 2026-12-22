@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# SW파일럿 — TurtleBot3 자율주행 로봇
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2602_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2602_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2602_dark.webp">
+  <img src="../../assets/readme/2602_light.webp" width="100%" alt="TurtleBot3 자율주행 로봇. 네 가지 방법으로 조종하고, 지도를 만들어 스스로 순찰합니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>02 TurtleBot3</b><br>
+이전: <a href="../01.%20광명테크%20인턴%20-%20배리어프리%20키오스크/README.md">01 배리어프리 키오스크</a> &nbsp;·&nbsp; 다음: <a href="../03.%20캡스톤%20-%20스마트팩토리%20비전검사/README.md">03 스마트팩토리 비전 검사</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![ROS2](https://img.shields.io/badge/ROS_2_Humble-22314E?style=flat-square&logo=ros&logoColor=white)](../../기술_용어집.md#ros2)
 [![Jetson](https://img.shields.io/badge/Jetson_Orin_Nano-76B900?style=flat-square&logo=nvidia&logoColor=white)](../../기술_용어집.md#jetson)
@@ -11,8 +23,6 @@
 **2026 SW 파일럿 로보틱스 1팀** · 팀 프로젝트
 
 </div>
-
----
 
 TurtleBot3를 **네 가지 방식으로 조종**할 수 있게 만들고, 지도를 만들어 **스스로
 순찰**하게 했습니다. 기어박스 소리를 듣고 이상하면 LED로 알립니다.
@@ -54,7 +64,7 @@ A→B→C→D 좌표를 그렸습니다. 가운데 마름모가 장애물이고,
 
 | 폴더 | 내용 |
 |---|---|
-| [**`로봇 프로젝트 본체/`**](로봇%20프로젝트%20본체/) | ★ **실제 로봇 프로젝트.** 제스처 파이프라인, ROS 2 노드, 펌웨어, 지도, 실행 스크립트, 단위 테스트, 작업 기록이 들어 있습니다. **상세 설명은 그 안의 README 참고** |
+| [**`로봇 프로젝트 본체/`**](로봇%20프로젝트%20본체/) | **실제 로봇 프로젝트.** 제스처 파이프라인, ROS 2 노드, 펌웨어, 지도, 실행 스크립트, 단위 테스트, 작업 기록이 들어 있습니다. **상세 설명은 그 안의 README 참고** |
 | `chapter 2/` | ROS 2 교육 실습 **13편** — 리눅스 기본부터 노드·토픽·퍼블리셔·서브스크라이버·launch까지 |
 | `과정 1/` | 로봇 설계 과제 **9편** — 모터·휠·센서·엔코더·차동구동·제어·마이크로컨트롤러 |
 
@@ -103,7 +113,7 @@ A→B→C→D 좌표를 그렸습니다. 가운데 마름모가 장애물이고,
 
 ---
 
-> ⚠ `turtlebot3`, `DynamixelSDK`, `ld08_driver`, `coin_d4_driver` 등은
+> 주의: `turtlebot3`, `DynamixelSDK`, `ld08_driver`, `coin_d4_driver` 등은
 > **ROBOTIS 공식 오픈소스**입니다. 이 팀이 직접 작성한 것은
 > `turtlebot3_waypoint_patrol`(순찰·안전정지), 제스처 파이프라인, ESP32 펌웨어,
 > 소리 이상감지 패키지, LED 상태 노드입니다.

@@ -1,4 +1,15 @@
-# gesture_kiosk — 헤드트래커 배리어프리 민원발급기 (추론)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_win_k_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_win_k_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_win_k_dark.svg">
+  <img src="../../../../assets/readme/2601_win_k_light.svg" width="100%" alt="gesture_kiosk, 헤드트래커 윈도우판. 얼굴의 점을 읽어 커서를 움직입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">헤드트래커 윈도우판</a> / <b>gesture_kiosk</b></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. USB 카메라 1대로 얼굴 랜드마크를 실시간 인식해
 키오스크 프로그램으로 이벤트를 전달합니다. **기획서(기획서.docx)의
@@ -74,16 +85,16 @@ gesture_kiosk/
 │   ├─ postprocess/gesture_event.py  # 확정 이벤트 공통 데이터 구조
 │   ├─ announce/announcer.py         # 토크백 TTS (pyttsx3 — SAPI/nsss)
 │   ├─ pipeline/realtime_loop.py     # 실시간 루프 조립 (멀티스레딩)
-│   ├─ pipeline/event_sender.py      # ★ 회사 프로그램 연동 접점 (console/udp)
-│   └─ pipeline/demo_server.py       # ★ 예시 UI 서버 + /announce 계약
+│   ├─ pipeline/event_sender.py      # [연동] 회사 프로그램 연동 접점 (console/udp)
+│   └─ pipeline/demo_server.py       # [연동] 예시 UI 서버 + /announce 계약
 ├─ scripts/                 # run_demo · download_weights · benchmark · smoke_test
 ├─ tests/                   # 단위 테스트 (카메라·모델 없이 실행 가능)
-├─ demo_ui/index.html       # ★ 예시 민원발급기 화면 (커서 호버 기반 + 주민등록번호 입력
+├─ demo_ui/index.html       # [연동] 예시 민원발급기 화면 (커서 호버 기반 + 주민등록번호 입력
 │                           #   키패드 시연 — 입력값은 브라우저에만 머묾, 회사 UI 수령 시 교체)
 └─ docs/TODO.md             # 작업 분해 및 회사 확인 필요 항목
 ```
 
-★ 표시는 **회사 키오스크 프로그램을 받으면 교체/제거되는 부분** (기획서 1.2, 9장 №7·№8).
+`[연동]` 표시는 **회사 키오스크 프로그램을 받으면 교체/제거되는 부분** (기획서 1.2, 9장 №7·№8).
 
 ## 실행 모드
 

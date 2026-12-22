@@ -1,4 +1,16 @@
-# 임베디드 리눅스 — 배달감지 카메라 / 바디캠
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2401_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2401_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2401_dark.webp">
+  <img src="../../assets/readme/2401_light.webp" width="100%" alt="배달감지 카메라. 현관 앞에 상자가 놓이면 화면에 알려 줍니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2024년</a> / <b>01 배달감지 카메라</b><br>
+다음: <a href="../02.%20ASP%20+%20DB%20연동/README.md">02 ASP + DB</a></sub></p>
+
+<!-- readme-header:end -->
 
 > 2024년 2학기 · 임베디드 리눅스 수업 프로젝트
 

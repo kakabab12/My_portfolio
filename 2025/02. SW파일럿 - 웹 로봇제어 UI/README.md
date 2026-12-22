@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# SW파일럿 — 웹 기반 로봇 이동 제어 UI
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2502_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2502_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2502_dark.webp">
+  <img src="../../assets/readme/2502_light.webp" width="100%" alt="웹으로 움직이는 로봇 관제 화면. 화면을 누르면 그 자리의 좌표를 ROS 로 보냅니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>02 웹 로봇제어 UI</b><br>
+이전: <a href="../01.%20캡스톤%20-%20라즈베리파이%20선별시스템/README.md">01 라즈베리파이 선별</a> &nbsp;·&nbsp; 다음: <a href="../03.%20XAMPP%20웹%20자기소개서/README.md">03 XAMPP 웹 자기소개서</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](../../기술_용어집.md#javascript)
 [![ROS](https://img.shields.io/badge/roslib.js-22314E?style=flat-square&logo=ros&logoColor=white)](../../기술_용어집.md#ros2)
@@ -9,8 +21,6 @@
 **2025 SW 파일럿 과정 산출물**
 
 </div>
-
----
 
 브라우저 캔버스에 점을 찍으면 로봇이 그리로 가는 관제 UI입니다. 브라우저와 ROS를
 바로 잇는 **roslib(rosbridge)** 를 썼습니다.

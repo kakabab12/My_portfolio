@@ -1,11 +1,20 @@
-# SYSTEM CLEANER — 윈도우 최적화 도구
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/me_goclean_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/me_goclean_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/me_goclean_dark.webp">
+  <img src="../../../assets/readme/me_goclean_light.webp" width="100%" alt="SYSTEM CLEANER. PC 청소, 게임 모드, 진단을 한 화면에 모았습니다">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">개인 프로젝트</a> / <b>윈도우 최적화 도구</b></sub></p>
+
+<!-- readme-header:end -->
 
 고클린(GoClean)을 참고해 만든 윈도우 최적화 도구입니다.
 [alpha.ver](../alpha.ver/alpha_test1.py) 단일 파일을 패키지 구조로 다시 만든 **BETA 1.0**입니다.
 
 ![작동 모습](demo/demo.gif)
-
----
 
 ## 설치 / 실행
 
@@ -52,8 +61,6 @@ python run.py
 
 오류가 나면 `%APPDATA%\SystemCleaner\logs\error_YYYYMM.log`에 기록됩니다.
 
----
-
 ## 작동 모습
 
 > 실제로 앱을 실행해 기능을 돌리면서 찍었습니다. 삭제·종료 확인 창은 **캡처만 하고 취소**했고,
@@ -83,8 +90,6 @@ python run.py
 |---|---|
 | ![설정](demo/09_settings.png) | ![영문 모드](demo/10_english.png) |
 | 위험한 항목(휴지통 비우기·winsock 초기화 등)은 기본으로 꺼져 있습니다 | 좌측 하단 `ENG` / `한글` 버튼으로 전환 |
-
----
 
 ## 화면
 
@@ -120,8 +125,6 @@ python run.py
 
 </details>
 
----
-
 ## 화면 구성
 
 | 그룹 | 화면 | 하는 일 |
@@ -142,8 +145,6 @@ python run.py
 | | **업데이트** | winget 업그레이드 목록 확인 → 실행, Windows 업데이트/스토어 열기, GPU 드라이버 페이지 |
 | | **내 PC 정보** | CPU/메인보드/BIOS/GPU/RAM 구성/OS/디스크/IP |
 
----
-
 ## 설계 원칙
 
 **1. 삭제 전에 먼저 보여준다**
@@ -159,7 +160,7 @@ python run.py
 
 **3. 위험한 건 기본으로 꺼둔다**
 휴지통 비우기, winsock 초기화, Prefetch 삭제, 게임 모드에서 오피스 종료는
-모두 기본 OFF입니다. ⚙ 설정에서 켜야 동작합니다.
+모두 기본 OFF입니다. 설정 단추에서 켜야 동작합니다.
 
 **4. 성공했다고 거짓말하지 않는다**
 모든 외부 명령은 종료 코드를 확인해 성공/실패/시간 초과를 구분합니다.
@@ -168,8 +169,6 @@ python run.py
 **5. 멈추지 않는다**
 명령마다 타임아웃이 있고, `CANCEL` 버튼 또는 `ESC`로 실행 중인 자식 프로세스까지 종료합니다.
 UI 갱신은 전부 `app.ui()` → `after(0, ...)` 한 곳을 거칩니다(tkinter는 스레드 세이프하지 않음).
-
----
 
 ## 구조
 

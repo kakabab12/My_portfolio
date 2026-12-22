@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 웹캠 하나로 로봇팔 원격조종
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2605_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2605_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2605_dark.webp">
+  <img src="../../assets/readme/2605_light.webp" width="100%" alt="웹캠 하나로 로봇팔 원격조종. 팔꿈치를 90° 굽히면 로봇도 90° 굽게 했습니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>05 웹캠 로봇팔</b><br>
+이전: <a href="../04.%20메디컬%20머신러닝%20대회/README.md">04 수술 위험도 예측</a> &nbsp;·&nbsp; 다음: <a href="../06.%20웹서버%20DB%20연동%20기초/README.md">06 웹서버 + DB</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](../../기술_용어집.md#python)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)](../../기술_용어집.md#mediapipe)
@@ -9,8 +21,6 @@
 **장갑도 센서도 없이, 웹캠 한 대로 6축 로봇팔을 조종합니다** · `2026.08` · 개인 프로젝트
 
 </div>
-
----
 
 사람이 **팔꿈치를 90° 굽히면 로봇도 90° 굽는 것**이 목표였습니다. 비슷하게 따라
 하게 만드는 것이 아니라, 사람 팔의 각도를 그대로 로봇 관절에 옮기려고 했습니다.
@@ -70,7 +80,7 @@ flowchart LR
 | 폴더 | 내용 |
 |---|---|
 | [`MediaPipe-SO-ARM101/`](MediaPipe-SO-ARM101/) | 1일차 판 — 2D 좌표 방식과 상세 문서 |
-| [`lerobot 연동판/`](lerobot%20연동판/) | ★ 2일차 판 — 3D 좌표·조도 보정·그리퍼 개선, [작업 일지](lerobot%20연동판/작업%20일지/README.md) |
+| [`lerobot 연동판/`](lerobot%20연동판/) | 2일차 판 — 3D 좌표·조도 보정·그리퍼 개선, [작업 일지](lerobot%20연동판/작업%20일지/README.md) |
 
 주요 파일은 `arm_tracker.py`(관절각 계산) · `teleop_so101.py`(로봇 전송) ·
 `download_models.py`(MediaPipe 모델 받기) · `tuning.json`(조정값)입니다.

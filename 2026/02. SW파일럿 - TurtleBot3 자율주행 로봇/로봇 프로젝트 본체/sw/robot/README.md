@@ -1,4 +1,16 @@
-# 터틀봇3 제스처 수동조종 (젯슨 오린 나노 + Flask + ROS2)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2602_robot_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_dark.svg">
+  <img src="../../../../../assets/readme/2602_robot_light.svg" width="100%" alt="손짓으로 TurtleBot3 조종. 젯슨 오린 나노에서 Flask 와 ROS 2 로 돌립니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">02 TurtleBot3</a> / <a href="../../README.md">로봇 프로젝트 본체</a> / <b>손짓 조종</b><br>
+다음: <a href="../../led_test_ws/src/led_status_node/README.md">LED 시험</a></sub></p>
+
+<!-- readme-header:end -->
 
 터틀봇3 버거를 손짓으로 수동조종하기 위한 서브시스템입니다. 소음 탐지 로봇 프로젝트의
 첫 단계이며, 이 저장소는 **수동조종(원격조종)만** 다룹니다.
@@ -80,7 +92,7 @@ tests/                 # 카메라·모델 없이 도는 단위 테스트
 
 ## 설치
 
-> ★ 지금 로봇은 **2-B(카메라를 젯슨에 직접 연결)** 구성입니다. 체크리스트는
+> 지금 로봇은 **2-B(카메라를 젯슨에 직접 연결)** 구성입니다. 체크리스트는
 > [설치순서.md](설치순서.md)에 있습니다. 카메라 영상만 노트북에서 보내는 구성은 초기에
 > 쓰던 방식으로, 아래 "(대안) 노트북 카메라 + 젯슨 중앙집중" 섹션에 남겨 두었습니다.
 
@@ -405,7 +417,7 @@ bash scripts/run_glove_gyro_drive.sh \
 | 젯슨 | `ros2 launch turtlebot3_bringup robot.launch.py` |
 | 젯슨 | `ros2_bridge/cmd_vel_bridge.py --base-url http://127.0.0.1:5000` (**젯슨 자기 자신**이므로 localhost 그대로) |
 
-★ `localhost`는 "지금 그 명령을 치는 기기 자신"을 가리킵니다. 이 구성에서
+`localhost`는 "지금 그 명령을 치는 기기 자신"을 가리킵니다. 이 구성에서
 `http://127.0.0.1:...`을 쓰는 건 젯슨→젯슨(브리지→gesture_engine)뿐이고,
 젯슨→노트북(카메라 스트림)은 반드시 **노트북의 실제 IP 주소**를 써야 합니다.
 

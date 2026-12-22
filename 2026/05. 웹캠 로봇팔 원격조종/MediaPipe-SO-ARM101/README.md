@@ -1,4 +1,16 @@
-# MediaPipe 팔 추적으로 SO-ARM-101 로봇팔 원격조종
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v1_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/2605_v1_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v1_dark.svg">
+  <img src="../../../assets/readme/2605_v1_light.svg" width="100%" alt="1일차 판, 2D 좌표로 따라 하기. 2026-08-21, 웹캠의 x, y 좌표만 씁니다">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">05 웹캠 로봇팔</a> / <b>1일차 판</b><br>
+다음: <a href="../lerobot%20연동판/README.md">lerobot 연동판</a></sub></p>
+
+<!-- readme-header:end -->
 
 웹캠 하나로 사람의 팔을 추적해서 SO-ARM-101 6축 로봇팔을 실시간으로 따라 움직이게 만든 프로젝트입니다.
 별도 센서나 장갑 없이 **일반 웹캠의 2D 좌표(x, y)만** 사용합니다.
@@ -21,8 +33,6 @@
 | 4 | lerobot을 통해 SO-ARM-101(Feetech STS3215 × 6)에 각도 명령 전송 |
 | 5 | 실행 중 키보드로 방향/0점/배율을 조정하고 파일로 저장 |
 
----
-
 ## 관절 매핑
 
 사람의 관절 각도를 **실제 각도 그대로(1:1)** 로봇에 전달하는 것이 목표였습니다.
@@ -40,8 +50,6 @@
 정규화 기준으로 **위팔 길이(어깨–팔꿈치)** 를 씁니다.
 처음에는 몸통 길이(어깨–엉덩이)를 썼는데, 상반신만 화면에 잡히면 계산이 안 되는 문제가 있어서 바꿨습니다.
 덕분에 카메라에 몸통이 안 나와도 동작하고, 카메라와의 거리가 변해도 값이 흔들리지 않습니다.
-
----
 
 ## 자연스러운 동작을 위한 2단계 필터링
 
@@ -70,8 +78,6 @@
 프레임레이트가 흔들리면 실제 속도도 같이 흔들리는 문제가 있어서
 **실제 경과시간(dt) 기준 `deg/s`** 로 바꿨습니다.
 
----
-
 ## 실행 중 튜닝 (키보드)
 
 로봇 방향이나 0점을 맞추려고 매번 프로그램을 껐다 켜는 게 비효율적이라,
@@ -89,8 +95,6 @@
 | `q` / `ESC` | 종료 |
 
 `tuning.json`은 저장 중 중단돼도 기존 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체합니다.
-
----
 
 ## 설치 및 실행
 
@@ -125,8 +129,6 @@ python teleop_so101.py --port COM3 --lock-pan
 
 최초 1회는 lerobot 캘리브레이션이 실행됩니다 (각 관절을 손으로 끝까지 움직이는 대화형 절차).
 
----
-
 ## 주요 옵션
 
 | 옵션 | 기본값 | 설명 |
@@ -141,8 +143,6 @@ python teleop_so101.py --port COM3 --lock-pan
 | `--smooth-time` | 0.10 | 명령 ease-in/out 시간(초) |
 | `--max-speed` | 200 | 관절당 최대 각속도(도/초) |
 | `--view side` | front | 측면 촬영 모드 |
-
----
 
 ## 겪은 문제와 해결
 
@@ -207,8 +207,6 @@ MediaPipe의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
 `smooth_time` 0.15 → 0.10, `max_speed` 150 → 200으로 반응성을 높였습니다.
 추가로 전체 배율 `--gain` (기본 1.8)을 도입했습니다.
 
----
-
 ## 한계
 
 - **`wrist_roll`은 원리적으로 구할 수 없습니다.** 2D 이미지 평면에서는 전완의 길이방향 회전을
@@ -216,8 +214,6 @@ MediaPipe의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
 - **측면 촬영(`--view side`)에서는 `shoulder_pan`을 구할 수 없습니다.** 좌우 정보가 화면에 없습니다.
   대신 팔이 움직이는 시상면이 카메라와 나란해져 어깨·팔꿈치 각도는 더 정확해집니다.
 - **가려짐에 취약합니다.** 팔이 몸통에 겹치면 추적이 튑니다. 카메라와 가까운 쪽 팔을 쓰는 게 좋습니다.
-
----
 
 ## 파일 구성
 
@@ -227,8 +223,6 @@ MediaPipe의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
 | `teleop_so101.py` | 카메라 루프, SmoothDamp, 로봇 전송, 키보드 튜닝 |
 | `download_models.py` | MediaPipe Tasks 모델 다운로드 |
 | `tuning.json` | 저장된 0점/반전/배율 설정 (자동 생성) |
-
----
 
 ## 참고 문헌
 

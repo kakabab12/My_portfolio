@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 캡스톤 — 스마트팩토리 비전 검사 시스템
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2603_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2603_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2603_dark.webp">
+  <img src="../../assets/readme/2603_light.webp" width="100%" alt="스마트팩토리 비전 검사. 색을 나누고 무게 숫자를 읽어 로봇팔이 통을 쌓습니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>03 스마트팩토리 비전 검사</b><br>
+이전: <a href="../02.%20SW파일럿%20-%20TurtleBot3%20자율주행%20로봇/README.md">02 TurtleBot3</a> &nbsp;·&nbsp; 다음: <a href="../04.%20메디컬%20머신러닝%20대회/README.md">04 수술 위험도 예측</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![Jetson](https://img.shields.io/badge/Jetson_Orin_Nano-76B900?style=flat-square&logo=nvidia&logoColor=white)](../../기술_용어집.md#jetson)
 [![TensorRT](https://img.shields.io/badge/TensorRT_FP16-76B900?style=flat-square&logo=nvidia&logoColor=white)](../../기술_용어집.md#tensorrt)
@@ -12,12 +24,10 @@
 
 </div>
 
----
-
 카메라 2대를 동시에 돌려 **박스를 분류**하고 **무게 숫자를 읽습니다.** 결과는
 아두이노로 보내 **로봇팔을 움직입니다.**
 
-> ★ **캡스톤 디자인의 2단계이자 최종 결과물**입니다. 1단계는
+> **캡스톤 디자인의 2단계이자 최종 결과물**입니다. 1단계는
 > [2025년 라즈베리파이 선별 시스템](../../2025/01.%20캡스톤%20-%20라즈베리파이%20선별시스템/)으로,
 > 거기서 확인한 CPU 추론의 한계를 **젯슨나노 + TensorRT**로 넘어섰습니다.
 
@@ -36,8 +46,6 @@ flowchart LR
 <p align="center"><img src="assets/dashboard.png" width="720" alt="관제 대시보드"><br>
 <sub>관제 대시보드(<code>project/index.html</code>)를 카메라·젯슨 없이 브라우저로만 띄운 화면입니다.
 실제로는 왼쪽 두 칸에 RealSense와 USB 웹캠 영상이 나오고, 오른쪽에 CPU·메모리·FPS와 탐지 내역이 채워집니다. 카메라를 연결한 화면은 아래 사진에 있습니다</sub></p>
-
----
 
 ## 실제로 동작하는 모습
 
@@ -85,8 +93,6 @@ SO-101 로봇팔이 ACT 모델로 통을 옮긴 결과입니다.
 환경이 바뀌면 1층 성공률이 크게 떨어졌습니다. 아래 논문에서는 시뮬레이션으로 여러 환경의 성공률을 다시 재었습니다.
 회차별 숫자와 영상은 [LAB-1309 `실제시스템_사진영상`](https://github.com/kakabab12/LAB-1309/tree/main/08_개인논문_ACT적재/실제시스템_사진영상)에 있습니다.
 
----
-
 ## 주간 발표 자료
 
 제안서부터 마지막 발표까지 한 학기 동안의 기록입니다. 팀원 4명이 각자 맡은 부분을 이어서 발표했고, 쪽 제목에 담당자 이름이 있습니다.
@@ -107,8 +113,6 @@ SO-101 로봇팔이 ACT 모델로 통을 옮긴 결과입니다.
 
 만든 날은 파일을 처음 만든 날이고, 발표는 그 뒤에 했습니다. 공개하기 위해 개인정보, API 키, 사람이 나온 부분은 회색으로 가렸고 링크는 뺐습니다.
 
----
-
 ## 이 프로젝트의 핵심 — 하드웨어 고장을 설계 변경으로 극복
 
 원래는 **CSI 카메라(IMX219)** 로 가려고 GStreamer 파이프라인까지 다 짜 뒀습니다.
@@ -117,8 +121,6 @@ SO-101 로봇팔이 ACT 모델로 통을 옮긴 결과입니다.
 Intel RealSense와 일반 USB 웹캠 조합으로 **구조를 갈아엎었습니다.** FastAPI
 멀티스레딩으로 두 카메라의 YOLO 추론을 병렬로 돌리게 다시 짜서 **전시회는
 예정대로 마쳤습니다.** 바꾸기 전 CSI 버전 코드도 지우지 않고 같이 뒀습니다.
-
----
 
 ## 논문: 적재 동작을 시뮬레이션으로 다시 평가 (대한전자공학회 2026 추계학술대회)
 
@@ -135,15 +137,13 @@ Intel RealSense와 일반 USB 웹캠 조합으로 **구조를 갈아엎었습니
 | [포스터 PDF](assets/ACT적재_포스터_90x120cm.pdf) | 90 × 120 cm, 포스터 세션 11/28 |
 | [LAB-1309 `08_개인논문_ACT적재`](https://github.com/kakabab12/LAB-1309/tree/main/08_개인논문_ACT적재) | 시뮬레이션·학습·평가 코드, 결과 그림과 GIF, 일지, 발표 대본 |
 
----
-
 ## 파일별 설명
 
 ### 메인 서버 (발전 순서)
 
 | 파일 | 설명 |
 |---|---|
-| **`project/jetson_USB2.py`**, `jetson_USB.py` | ★ **최종 완성본.** 듀얼 카메라 하이브리드 제어 서버. FastAPI 멀티스레딩으로 두 카메라의 YOLO 추론(무게 숫자 / 박스 분류)을 병렬 처리하고 아두이노 시리얼로 보냅니다 |
+| **`project/jetson_USB2.py`**, `jetson_USB.py` | **최종 완성본.** 듀얼 카메라 하이브리드 제어 서버. FastAPI 멀티스레딩으로 두 카메라의 YOLO 추론(무게 숫자 / 박스 분류)을 병렬 처리하고 아두이노 시리얼로 보냅니다 |
 | `project/jetson_csi_final.py`, `jetson_main1(9).py` | **Plan A 버전.** 하드웨어 파손 이전의 CSI 카메라 기반 코드. `nvarguscamerasrc` GStreamer 파이프라인으로 하드웨어 인코딩 영상을 가져오는 고성능 지향 설계였습니다 |
 | `project/jetson_main1.py` | **초기 프로토타입.** 아두이노 시리얼 통신 규격(`MOVE:RIGHT` 등)을 확립하고 TensorRT 로딩을 최초로 테스트한 뼈대 코드 |
 
@@ -169,5 +169,5 @@ Intel RealSense와 일반 USB 웹캠 조합으로 **구조를 갈아엎었습니
 
 ---
 
-> ⚠ `project/lerobot/`은 HuggingFace의 **lerobot 오픈소스**입니다. 제가 쓴 코드가 아닙니다.
+> 주의: `project/lerobot/`은 HuggingFace의 **lerobot 오픈소스**입니다. 제가 쓴 코드가 아닙니다.
 > 파일별 상세 설명 원본은 [`코드설명.md`](코드설명.md) 참고.

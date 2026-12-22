@@ -1,6 +1,25 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 웹캠으로 실물 PiPER 로봇팔 원격조종
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2607_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2607_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2607_dark.webp">
+  <img src="../../assets/readme/2607_light.webp" width="100%" alt="웹캠으로 실물 PiPER 원격조종. 사람 손을 재서 연구실 로봇팔이 따라 집게 합니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>07 웹캠 PiPER</b><br>
+이전: <a href="../06.%20웹서버%20DB%20연동%20기초/README.md">06 웹서버 + DB</a> &nbsp;·&nbsp; 다음: <a href="../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/README.md">08 PiPER 팔 2대</a></sub></p>
+
+<p align="center">
+<a href="https://www.youtube.com/shorts/RBSCCwu8Yuc"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2607_0_dark.svg"><img src="../../assets/readme/btn_2607_0_light.svg" height="38" alt="시연 영상"></picture></a>
+<a href="../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2607_1_dark.svg"><img src="../../assets/readme/btn_2607_1_light.svg" height="38" alt="이어서 만든 팔 두 대 조종"></picture></a>
+<a href="webcam_piper/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2607_2_dark.svg"><img src="../../assets/readme/btn_2607_2_light.svg" height="38" alt="코드"></picture></a>
+<a href="https://github.com/kakabab12/LAB-1309"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2607_3_dark.svg"><img src="../../assets/readme/btn_2607_3_light.svg" height="38" alt="연구 기록"></picture></a>
+</p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](../../기술_용어집.md#python)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)](../../기술_용어집.md#mediapipe)
@@ -10,7 +29,8 @@
 
 </div>
 
----
+> [!NOTE]
+> 12/1 부터는 두 손으로 팔 두 대를 움직이는 [08. PiPER 로봇팔 2대 조종](../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/)으로 이어서 만들고 있습니다. 12/18 에 돌아온 실물 팔도 08번 프로그램으로 움직였습니다. 이 폴더는 한 대로 조종하던 11월의 기록입니다.
 
 로봇에게 일을 가르치려면 사람이 직접 보여 준 시범 데이터가 필요합니다. 보통은 VR 장비나 똑같은 로봇팔을
 하나 더 두고 손으로 움직여서 모읍니다. 이 작업은 **웹캠과 A4 종이 한 장만으로** 그 시범을 모으려고 만들었습니다.
@@ -110,7 +130,7 @@ flowchart LR
 | `5_pins_x8.stl` | 1 판 | 이음 핀 |
 
 STL 은 [webcam_piper/stand_high/stl](webcam_piper/stand_high/stl/) 에 출력할 자세로 눕혀 두었습니다. 부품 11가지가 모두 닫힌 모양이고 끼운 상태에서 서로 겹치지 않는 것을 계산으로 확인했습니다.
-12/10 부터 출력해 (받침, 기둥, 45° 집게 머리), 12/16 첫 기둥에 웹캠을 달았습니다 ([사진과 결과는 08](../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/#80-cm-스탠드와-화질-20481536-1216)). 두 번째는 출력 중입니다. 자세한 조립과 출력 설정은 [설명서](webcam_piper/stand_high/README.md)에 있습니다. 예전 C920 용 스탠드는 [stand](webcam_piper/stand/README.md) 입니다.
+12/10 부터 출력해 (받침, 기둥, 45° 집게 머리), 12/16 첫 기둥에 웹캠을 달았습니다 ([사진과 결과는 08](../08.%20학부연구생%20-%20PiPER%20로봇팔%202대%20조종/#80-cm-스탠드와-화질-20481536-1216)). 두 번째는 그날 출력하고 있었습니다. 자세한 조립과 출력 설정은 [설명서](webcam_piper/stand_high/README.md)에 있습니다. 예전 C920 용 스탠드는 [stand](webcam_piper/stand/README.md) 입니다.
 
 ## 논문 방식으로 다시 만들기 (Point Policy, 11/27)
 

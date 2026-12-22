@@ -1,4 +1,16 @@
-# MediaPipe 팔 추적 -> SO-ARM-101 텔레오퍼레이션
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v2_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/2605_v2_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2605_v2_dark.svg">
+  <img src="../../../assets/readme/2605_v2_light.svg" width="100%" alt="lerobot 연동판, 3D 좌표로 따라 하기. 몸통 기준 3D 좌표로 바꿔 떨림을 줄였습니다">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">05 웹캠 로봇팔</a> / <b>lerobot 연동판</b><br>
+이전: <a href="../MediaPipe-SO-ARM101/README.md">1일차 판</a></sub></p>
+
+<!-- readme-header:end -->
 
 웹캠으로 **왼팔**(어깨 → 팔꿈치 → 손목)과 손을 추적해서 SO-ARM-101 6축을 실시간으로 움직입니다.
 기본은 MediaPipe의 **3D world landmark**(미터 단위)를 몸통 기준 좌표계에 투영해 씁니다(2026-08-29 전환).

@@ -1,4 +1,15 @@
-# gesture_kiosk — 제스처 인식 배리어프리 민원발급기 (추론)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_gpu_k_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_gpu_k_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_gpu_k_dark.svg">
+  <img src="../../../../../assets/readme/2601_gpu_k_light.svg" width="100%" alt="gesture_kiosk, GPU 판. NVIDIA 그래픽카드가 있을 때를 가정한 판입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">프로토타입 GPU 판</a> / <b>gesture_kiosk</b></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. USB 카메라 1대로 손 제스처와 주민등록증을 실시간
 인식해 키오스크 프로그램으로 이벤트를 전달합니다. **기획서(기획서.docx)의
@@ -54,7 +65,7 @@ run.bat            :: 실행 — 브라우저 http://localhost:5000
 gesture_kiosk/
 ├─ install.bat / run.bat / make_offline_bundle.bat  # 윈도우 이식·실행 (설치가이드.md)
 ├─ configs/config.yaml      # 모든 설정값의 단일 출처 — 튜닝은 여기서만
-├─ models/weights/          # hand_landmarker.task(제스처) + 구 ONNX(납품 금지) + trt_cache(★PC 전용)
+├─ models/weights/          # hand_landmarker.task(제스처) + 구 ONNX(납품 금지) + trt_cache(PC 전용)
 ├─ src/
 │   ├─ capture/camera_stream.py      # USB 카메라 캡처 스레드 (윈도우 MSMF 기본)
 │   ├─ inference/detector_mediapipe.py  # 제스처 검출 기본 엔진 (MediaPipe — Apache-2.0)
@@ -65,15 +76,15 @@ gesture_kiosk/
 │   ├─ ocr/idcard_reader.py          # 주민등록증 이름·주민번호 (마스킹 로그)
 │   ├─ announce/announcer.py         # 토크백 TTS (pyttsx3 — SAPI/nsss)
 │   ├─ pipeline/realtime_loop.py     # 실시간 루프 조립 (멀티스레딩)
-│   ├─ pipeline/event_sender.py      # ★ 회사 프로그램 연동 접점 (console/udp)
-│   └─ pipeline/demo_server.py       # ★ 예시 UI 서버 + /announce·/ocr 계약
+│   ├─ pipeline/event_sender.py      # [연동] 회사 프로그램 연동 접점 (console/udp)
+│   └─ pipeline/demo_server.py       # [연동] 예시 UI 서버 + /announce·/ocr 계약
 ├─ scripts/                 # run_demo · download_weights · benchmark · smoke_test · export_onnx(개발용)
 ├─ tests/                   # 단위 테스트 47건 (카메라·모델 없이 실행 가능)
-├─ demo_ui/index.html       # ★ 예시 민원발급기 화면 (회사 UI 수령 시 교체)
+├─ demo_ui/index.html       # [연동] 예시 민원발급기 화면 (회사 UI 수령 시 교체)
 └─ docs/TODO.md             # 작업 분해 및 회사 확인 필요 항목
 ```
 
-★ 표시는 **회사 키오스크 프로그램을 받으면 교체/제거되는 부분** (기획서 1.2, 9장 №7·№8).
+`[연동]` 표시는 **회사 키오스크 프로그램을 받으면 교체/제거되는 부분** (기획서 1.2, 9장 №7·№8).
 
 ## 실행 모드
 
@@ -102,7 +113,7 @@ gesture_kiosk/
   비공개 상업 사용 시 전체 코드 공개 또는 유료 라이선스가 요구되어 제외했습니다.
   현재 스택 전체: MediaPipe(Apache-2.0) · rtmlib/RTMPose(Apache-2.0) · ONNX Runtime(MIT) ·
   EasyOCR(Apache-2.0) · pyttsx3(MPL-2.0 — 무수정 사용이라 공개 의무 없음) —
-  **카피레프트·저작자 표시 의무 없음**. ⚠ 구 ONNX 경로(`gesture_engine: onnx`)와
+  **카피레프트·저작자 표시 의무 없음**. 구 ONNX 경로(`gesture_engine: onnx`)와
   models/weights/YOLOv10n_gestures.onnx는 비교 시험용 잔존 — **납품 빌드에서 제거할 것**
   (쓸 경우 NOTICE_HaGRID.md 고지 + AGPL 리스크). 최종 법무 확인은 기획서 9장 №9
 

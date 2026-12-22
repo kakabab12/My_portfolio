@@ -1,4 +1,16 @@
-# APC930 카메라 높은 기둥 (금속 나사 없음)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2607_high_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2607_high_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2607_high_dark.svg">
+  <img src="../../../../assets/readme/2607_high_light.svg" width="100%" alt="APC930 높은 기둥. 금속 나사 없이 끼워 맞추는 높이 80 cm 카메라 기둥">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">07 웹캠 PiPER</a> / <a href="../README.md">webcam_piper</a> / <b>APC930 높은 기둥</b><br>
+이전: <a href="../stand/README.md">C920 스탠드</a></sub></p>
+
+<!-- readme-header:end -->
 
 연구실 웹캠 두 대(ABKO APC930)를 책상 위 80 cm 에 두고 55° 아래를 보게 하는 기둥이다. 11/17 의 C920 스탠드([../stand](../stand/README.md))와 같은 기둥에, APC930 에 맞춘 머리를 얹었다. 두 대에 쓰니 **같은 것을 두 벌** 출력한다.
 

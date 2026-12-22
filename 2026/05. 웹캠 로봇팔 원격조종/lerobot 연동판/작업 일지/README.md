@@ -1,4 +1,15 @@
-# 작업 일지 — MediaPipe 팔 추적 SO-ARM-101 원격조종
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2605_log_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2605_log_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2605_log_dark.svg">
+  <img src="../../../../assets/readme/2605_log_light.svg" width="100%" alt="작업 일지. 무엇을 왜 바꿨는지 날짜별로 적었습니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">05 웹캠 로봇팔</a> / <a href="../README.md">lerobot 연동판</a> / <b>작업 일지</b></sub></p>
+
+<!-- readme-header:end -->
 
 웹캠 하나로 사람 팔을 추적해 SO-ARM-101 6축 로봇팔을 실시간으로 제어하는 프로젝트입니다.
 깊이 카메라 없이 일반 웹캠만 사용합니다.
@@ -9,8 +20,6 @@
 | 하드웨어 | SO-ARM-101 (Feetech STS3215 × 6), USB 웹캠, COM3 |
 | 주요 라이브러리 | mediapipe 0.10.14, lerobot 0.4.4, opencv-contrib-python 5.0.0 |
 
----
-
 ## 날짜별 일지
 
 | 날짜 | 파일 | 핵심 작업 | 결과 |
@@ -18,16 +27,12 @@
 | 2026-08-21 | [2026-08-21.md](2026-08-21.md) | 초기 구현, 환경 구축, 하드웨어 연결, 매핑 정교화, GitHub 업로드 | 2D 기반 실사용 가능 |
 | 2026-08-29 | [2026-08-29.md](2026-08-29.md) | 3D 전환, 조도 대응, 그리퍼 개선, 뼈 길이 제약 | 떨림 48~78% 감소 |
 
----
-
 ## 처리 흐름
 
 ```
 [웹캠] → 조도보정(CLAHE) → MediaPipe → 3D 관절각 계산 → 뼈길이 보정
        → 1€ 필터 → SmoothDamp → lerobot → SO-ARM-101
 ```
-
----
 
 ## 진행 상황 한눈에 보기
 
@@ -39,8 +44,6 @@
 | 관절각 떨림 | 7.2~10.0° | 2.3~3.7° |
 | 그리퍼 | 손끝 거리 (회전에 취약) | 3D 관절각 (회전 불변) |
 | 조도 대응 | 없음 | CLAHE + 적응형 감마 |
-
----
 
 ## 해결한 주요 문제
 
@@ -65,8 +68,6 @@
 | 손 돌리면 주먹 오인식 | 손끝 거리가 투영으로 축소 | 3D 손가락 관절각 |
 | 관절값 떨림 | z 추정 오차 (뼈 길이 7.7% 변동) | 뼈 길이로 깊이 역산 |
 
----
-
 ## 코드에서 발견한 버그
 
 | 버그 | 증상 | 수정 |
@@ -75,8 +76,6 @@
 | 감마 지수 뒤집힘 | 어두운 영상이 더 어두워짐 | 지수를 직접 적용 |
 | `wrist_flex` 부호 없는 각도 | 위/아래 방향을 구분할 수 없음 | 외적 기반 부호 각도 |
 | `__init__` 중간에 메서드 삽입 | `offsets` 속성 생성 안 됨 | 메서드를 밖으로 이동 |
-
----
 
 ## 참고 문헌
 

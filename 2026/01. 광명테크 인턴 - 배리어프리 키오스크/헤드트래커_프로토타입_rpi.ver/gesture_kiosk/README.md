@@ -1,4 +1,16 @@
-# gesture_kiosk — 헤드트래커 배리어프리 민원발급기 (추론, 라즈베리파이5판)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_rpi_k_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_rpi_k_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_rpi_k_dark.svg">
+  <img src="../../../../assets/readme/2601_rpi_k_light.svg" width="100%" alt="gesture_kiosk, 라즈베리파이 5판. 윈도우판을 2026-07-22 에 옮긴 것입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <b>헤드트래커 라즈베리파이판</b><br>
+이전: <a href="../../헤드트래커_프로토타입_win.ver/README.md">헤드트래커 윈도우판</a></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. 카메라 1대로 얼굴 랜드마크를 실시간 인식해 키오스크
 프로그램으로 이벤트를 전달합니다. **기획서(기획서.docx)의 2.3 디렉터리 구조와 4장
@@ -15,7 +27,7 @@
   CPU를 아낍니다. 추론 성능을 최대로 뽑고 싶으면 이쪽을 권장)
 - 학습(파인튜닝)은 이 폴더 범위 밖 — 추론 전용
 
-## ⚠ 이식 상태 — 반드시 읽을 것
+## 이식 상태 — 반드시 읽을 것
 
 이 판은 **윈도우 개발 PC에서 작성**됐고, 실제 라즈베리파이5 하드웨어에서 실행·측정하지
 **못했다**. 코드는 MediaPipe/picamera2 공식 문서 기준으로 정확하게 작성했지만:

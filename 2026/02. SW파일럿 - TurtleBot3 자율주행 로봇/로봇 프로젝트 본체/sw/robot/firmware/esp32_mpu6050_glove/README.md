@@ -1,4 +1,16 @@
-# ESP32 MPU6050 장갑 송신기
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../../assets/readme/2602_glove_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../../../assets/readme/2602_glove_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../../assets/readme/2602_glove_dark.svg">
+  <img src="../../../../../../../assets/readme/2602_glove_light.svg" width="100%" alt="자이로 장갑 송신기. ESP32 와 MPU6050 으로 손의 기울기를 보냅니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../../../README.md">포트폴리오</a> / <a href="../../../../../../README.md">2026년</a> / <a href="../../../../../README.md">02 TurtleBot3</a> / <a href="../../../../README.md">로봇 프로젝트 본체</a> / <a href="../../README.md">손짓 조종</a> / <b>자이로 장갑</b><br>
+다음: <a href="../../so101_mediapipe_arm/README.md">SO-101 팔 조종</a></sub></p>
+
+<!-- readme-header:end -->
 
 `esp32_mpu6050_glove.ino`는 제공받은 `esp32_test_code_bundle.pdf`의
 `main/esp32_test.c`를 Arduino IDE에서 바로 올릴 수 있게 옮긴 것입니다. MPU6050의

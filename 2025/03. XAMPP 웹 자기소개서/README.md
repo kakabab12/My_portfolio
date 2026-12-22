@@ -1,6 +1,18 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# XAMPP 웹 자기소개서
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2503_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2503_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2503_dark.svg">
+  <img src="../../assets/readme/2503_light.svg" width="100%" alt="XAMPP 웹 자기소개서. Apache, PHP, MySQL 위에서 만든 첫 자기소개 사이트 (2025-07)">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>03 XAMPP 웹 자기소개서</b><br>
+이전: <a href="../02.%20SW파일럿%20-%20웹%20로봇제어%20UI/README.md">02 웹 로봇제어 UI</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)](../../기술_용어집.md#javascript)
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)](../../기술_용어집.md#javascript)
@@ -9,8 +21,6 @@
 **2025-07** · 웹 프로그래밍 수업 과제
 
 </div>
-
----
 
 **XAMPP**(Apache + PHP + MySQL을 묶어 놓은 것) 위에서 만든 웹 자기소개서입니다.
 

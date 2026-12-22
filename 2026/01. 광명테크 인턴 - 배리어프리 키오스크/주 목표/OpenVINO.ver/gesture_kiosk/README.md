@@ -1,4 +1,15 @@
-# gesture_kiosk — 제스처 인식 배리어프리 민원발급기 (추론)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_ov_k_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_ov_k_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_ov_k_dark.svg">
+  <img src="../../../../../assets/readme/2601_ov_k_light.svg" width="100%" alt="gesture_kiosk, OpenVINO 판. 그래픽카드가 있는지 스스로 찾아 맞춥니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <a href="../README.md">OpenVINO.ver</a> / <b>gesture_kiosk</b></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. USB 카메라 1대로 제스처를 실시간 인식해
 키오스크 프로그램으로 이벤트를 전달합니다. **기획서(기획서.docx)의
@@ -69,13 +80,13 @@ gesture_kiosk/
 │   ├─ postprocess/hand_shape.py     # 손 모양 판별 — 주먹/한 손가락 (손 21점 기하 규칙)
 │   ├─ postprocess/gesture_filter.py # 동작 판정 — 궤적 4방향 + 손 모양 다수결
 │   ├─ pipeline/realtime_loop.py     # 실시간 루프 조립 (멀티스레딩)
-│   └─ pipeline/event_sender.py      # ★ 회사 프로그램 연동 접점 (stdio/console)
+│   └─ pipeline/event_sender.py      # [연동] 회사 프로그램 연동 접점 (stdio/console)
 ├─ scripts/                 # run_demo · pipe_listen · download_weights · benchmark · smoke_test
 ├─ tests/                   # 단위 테스트 121건 (카메라·모델 없이 실행 가능)
 └─ docs/TODO.md             # 작업 분해 및 회사 확인 필요 항목
 ```
 
-★ 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
+`[연동]` 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
 
 ## 실행 모드
 

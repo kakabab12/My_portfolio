@@ -1,4 +1,16 @@
-# 제스처 인식 모델 — 사용 설명서
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2601_model_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/2601_model_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2601_model_dark.svg">
+  <img src="../../../assets/readme/2601_model_light.svg" width="100%" alt="제스처 인식 모델 사용 설명서. 손등과 팔꿈치를 보고 동작 하나를 판정하는 단순화 판입니다 (2026-07)">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">01 배리어프리 키오스크</a> / <b>gesture_model</b><br>
+이전: <a href="../리모콘%20ui/사이드%20프로젝트/depth_realtime/README.md">실시간 깊이 추정</a> &nbsp;·&nbsp; 다음: <a href="../GMtech_project/README.md">GMtech_project</a></sub></p>
+
+<!-- readme-header:end -->
 
 키오스크 조작용 손 제스처 인식 파이프라인입니다. 웹캠 → MediaPipe Hand Landmarker(손) +
 rtmlib RTMPose(포즈) → **"손등팔등"(손등 + 팔꿈치까지) 판정** 순서로 처리하고, 이 자세가
@@ -87,8 +99,6 @@ pip install -r requirements.txt
 RTMPose 포즈 모델(약 40MB)을 처음 한 번 `~/.cache/rtmlib`에 자동으로 받습니다.
 인터넷 연결이 필요하고, 처음 실행할 때 몇 초~수십 초 더 걸립니다. 이후에는 캐시를 씁니다.
 
----
-
 ## 1. `configs/config.yaml` — 설정
 
 직접 실행하는 파일이 아니라 다른 모든 모듈이 참조하는 설정 파일입니다. 주요 항목은 다음과 같습니다.
@@ -102,8 +112,6 @@ RTMPose 포즈 모델(약 40MB)을 처음 한 번 `~/.cache/rtmlib`에 자동으
 | `person_lock.enabled` | true | **끄면 이벤트가 아예 뜨지 않습니다.** 팔꿈치 가시성 판정(포즈 추정)이 필수라서 반드시 true로 두세요 |
 | `gestures.next_item.stable_frame_count` | 5 | 이 프레임 수만큼 연속으로 유지해야 next_item 확정 |
 | `detect.cooldown_sec` | 1.0 | 이벤트 확정 직후 재발화 방지 시간 |
-
----
 
 ## 2. `scripts/run_demo.py` — 실시간 데모 / 키오스크 연동
 
@@ -128,8 +136,6 @@ def on_gesture_detected(label: str, confidence: float):
 또는 `configs/config.yaml`의 `event_output.mode`를 `udp`로 바꾸면 같은 이벤트를
 JSON으로 UDP 전송합니다 (`class_name`/`conf`/`ts_sec`/`hand_side`).
 
----
-
 ## 3. 테스트
 
 카메라·모델 없이 도는 순수 로직 테스트:
@@ -141,8 +147,6 @@ python -m unittest discover tests -v
 - `test_mediapipe_classify.py`: 손등 방향 판정 규칙(`is_back_of_hand`)
 - `test_person_lock.py`: 사용자 잠금·거울 좌우 보정·손 귀속
 - `test_gesture_filter.py`: next_item 판정 FSM·쿨다운
-
----
 
 ## 트러블슈팅
 

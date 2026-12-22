@@ -1,4 +1,16 @@
-# CPU로 실시간 깊이 추정 + 깊이 반응 조명
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_depth_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2601_depth_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2601_depth_dark.svg">
+  <img src="../../../../../assets/readme/2601_depth_light.svg" width="100%" alt="CPU 실시간 깊이 추정. 일반 카메라로 깊이를 어림하고, 깊이에 따라 조명을 바꿉니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">01 배리어프리 키오스크</a> / <b>실시간 깊이 추정</b><br>
+이전: <a href="../../gesture_kiosk/README.md">리모콘 ui (최종본)</a> &nbsp;·&nbsp; 다음: <a href="../../../gesture_model/README.md">gesture_model</a></sub></p>
+
+<!-- readme-header:end -->
 
 원본은 Konrad Reczko가 TypeGPU(WebGPU)로 만든 데모입니다. 단안 이미지에서 AI로 깊이를
 추정하고, 그 결과를 GPU 밖으로 꺼내지 않은 채 조명 계산과 렌더링까지 command
@@ -80,7 +92,7 @@ MiDaS 같은 모델은 **affine-invariant depth**를 냅니다. 원근의 순서
       시간 평활     0.00954      -> 떨림 3.7배 감소
     반응 지연: 3프레임 (깊이 8fps 기준 0.38초)
 
-**★ scale-shift 정렬은 넣었다가 뺐습니다 — 검증에서 걸렸습니다.**
+**scale-shift 정렬은 넣었다가 뺐습니다 — 검증에서 걸렸습니다.**
 
 논문들이 쓰는 기법이라 그대로 옮겼습니다(새 깊이를 직전 프레임에 최소제곱으로 맞추기).
 그런데 검증해 보니 정규화 잡음만이 아니라 **진짜 움직임까지 맞춰서 없애 버렸습니다.**

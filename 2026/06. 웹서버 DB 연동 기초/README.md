@@ -1,4 +1,16 @@
-# 웹 서버 + DB 연동 기초 — 교과서
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2606_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2606_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2606_dark.webp">
+  <img src="../../assets/readme/2606_light.webp" width="100%" alt="웹 서버와 DB 연동 기초. 같은 방명록을 서버와 DB 만 바꿔 만들고 15챕터 교재를 썼습니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>06 웹서버 + DB</b><br>
+이전: <a href="../05.%20웹캠%20로봇팔%20원격조종/README.md">05 웹캠 로봇팔</a> &nbsp;·&nbsp; 다음: <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md">07 웹캠 PiPER</a></sub></p>
+
+<!-- readme-header:end -->
 
 > **이 폴더는 성격이 다릅니다.** 다른 폴더는 이미 만든 프로젝트를 설명한 것이고,
 > 여기는 공부하려고 **새로 만든 실습**입니다.
@@ -25,8 +37,6 @@
 
 <sub>두 서버를 실제로 띄워 헤드리스 브라우저로 찍었습니다(2026-09-25).</sub>
 
----
-
 ## 챕터 목차
 
 | 챕터 | 주제 |
@@ -42,20 +52,18 @@
 | **[9챕터](9챕터.md)** | 무엇을 골라야 하나 — 선택 가이드 |
 | **[10챕터](10챕터.md)** | 실습 ① Flask + SQLite — 3계층으로 나누기 |
 | **[11챕터](11챕터.md)** | 실습 ② 스키마와 SQL 기초 |
-| **[12챕터](12챕터.md)** | 실습 ③ ★ 파라미터 바인딩 — SQL 인젝션 직접 막아보기 |
+| **[12챕터](12챕터.md)** | 실습 ③ 파라미터 바인딩 — SQL 인젝션 직접 막아보기 |
 | **[13챕터](13챕터.md)** | 실습 ④ REST API와 HTTP 상태 코드 |
 | **[14챕터](14챕터.md)** | 실습 ⑤ 서버 갈아끼우기 / DB 갈아끼우기 |
 | **[15챕터](15챕터.md)** | 실행법 · 배포 · 다음 단계 |
-
----
 
 ## 실습 코드
 
 | 폴더 | 조합 | 포트 | 상태 |
 |---|---|---|---|
-| [`실습코드/01_flask_sqlite/`](실습코드/01_flask_sqlite/) | **Flask + SQLite** | 5000 | ✅ 전 기능 검증됨 |
-| [`실습코드/02_fastapi_sqlite/`](실습코드/02_fastapi_sqlite/) | **FastAPI + SQLite** | 8000 | ✅ 전 기능 검증됨 |
-| [`실습코드/03_flask_mongodb/`](실습코드/03_flask_mongodb/) | **Flask + MongoDB** | 5001 | ⚠ MongoDB 설치 필요 |
+| [`실습코드/01_flask_sqlite/`](실습코드/01_flask_sqlite/) | **Flask + SQLite** | 5000 | 전 기능 검증됨 |
+| [`실습코드/02_fastapi_sqlite/`](실습코드/02_fastapi_sqlite/) | **FastAPI + SQLite** | 8000 | 전 기능 검증됨 |
+| [`실습코드/03_flask_mongodb/`](실습코드/03_flask_mongodb/) | **Flask + MongoDB** | 5001 | MongoDB 설치 필요 |
 
 ### 바로 실행
 
@@ -71,7 +79,7 @@ FastAPI 판에는 자동 API 문서가 딸려옵니다.
 ```bash
 cd 실습코드/02_fastapi_sqlite
 py -m uvicorn main:app --reload --port 8000
-# → http://localhost:8000/docs     ★ 꼭 열어볼 것
+# → http://localhost:8000/docs     (꼭 열어볼 것)
 ```
 
 > `python`이 아니라 **`py`** 를 씁니다. 이 PC의 `python`은 Microsoft Store 스텁이라

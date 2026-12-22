@@ -1,6 +1,31 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 광명테크 인턴 — 배리어프리 키오스크 입력 장치
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2601_m_dark.webp">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/2601_m_light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2601_dark.webp">
+  <img src="../../assets/readme/2601_light.webp" width="100%" alt="배리어프리 키오스크 입력 장치. 손을 쓰기 어려운 사람이 고개와 입만으로 민원발급기를 쓰게 합니다">
+</picture>
+
+<p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>01 배리어프리 키오스크</b><br>
+다음: <a href="../02.%20SW파일럿%20-%20TurtleBot3%20자율주행%20로봇/README.md">02 TurtleBot3</a></sub></p>
+
+<p align="center">
+<a href="리모콘%20ui/gesture_kiosk/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2601_0_dark.svg"><img src="../../assets/readme/btn_2601_0_light.svg" height="38" alt="최종본 코드"></picture></a>
+<a href="광명테크%20개발%20일지"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2601_1_dark.svg"><img src="../../assets/readme/btn_2601_1_light.svg" height="38" alt="개발일지 42편"></picture></a>
+<a href="리모콘%20ui/gesture_kiosk/데이터%20수치/그림/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2601_2_dark.svg"><img src="../../assets/readme/btn_2601_2_light.svg" height="38" alt="측정 그림"></picture></a>
+</p>
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/readme/stats_01_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_dark.svg">
+  <img src="../../assets/readme/stats_01_light.svg" width="100%" alt="배포 용량 1.1 GB (8 GB 에서 86% 줄임), 화면 1프레임 10.4 ms (19.8 ms 에서 47% 줄임), 끌기 중 커서 떨림 0.78 px (2.05 px 에서 62% 줄임), 카메라 고장 뒤 자동 복구 4초 안 (전에는 조용히 멈춤)">
+</picture>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 [![Python](https://img.shields.io/badge/Python_3.11-3776AB?style=flat-square&logo=python&logoColor=white)](../../기술_용어집.md#python)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)](../../기술_용어집.md#mediapipe)
@@ -11,8 +36,6 @@
 **(주)광명테크 인턴 프로젝트** · `2026.07 ~ 09` (3개월)
 
 </div>
-
----
 
 동사무소나 법원에 놓이는 무인 민원발급기를, 손을 쓰기 어려운 사용자도 쓸 수 있게
 만드는 입력 장치입니다. **일반 웹캠 한 대만** 쓰고 센서는 따로 달지 않습니다.
@@ -45,8 +68,6 @@ flowchart LR
 | **헤드트래커** | 고개를 움직여 커서를 옮기고, **입을 벌려 클릭**합니다. 1.5초 응시로도 클릭됩니다 | 손을 쓸 수 없는 사용자 |
 | **손 제스처** | 손 모양(한 손가락 / 주먹 / 손바닥)과 쓸기 방향을 조합해 10종 명령을 냅니다 | 일반 사용자 |
 
----
-
 ## 수치로 본 결과
 
 | 항목 | 이전 | 이후 | 개선 |
@@ -60,8 +81,6 @@ flowchart LR
 | 오류 40초치 로그량 | 약 1,200줄 | **2줄** | 99% 감소 |
 | 렌더 프레임 | 30 fps | **60 fps** | 2배 |
 
----
-
 ## 폴더 계보 — 같은 프로젝트의 여러 세대
 
 ```mermaid
@@ -71,15 +90,15 @@ flowchart TD
     A --> D["헤드트래커_프로토타입_win.ver<br/>헤드트래커 최초 구현"]
     D --> E["헤드트래커_프로토타입_rpi.ver<br/>라즈베리파이 이식"]
     A --> F["GMtech_project2<br/>손끝 방향판 D-pad"]
-    C --> G["리모콘 ui (gesture_kiosk)<br/>★ 최종본"]
+    C --> G["리모콘 ui (gesture_kiosk)<br/>최종본"]
     D --> G
     F --> G
 ```
 
 | 폴더 | 무엇인가 | 시기 |
 |---|---|:-:|
-| [**`리모콘 ui/`**](리모콘%20ui/) | ★ **최종 결과물.** 헤드트래커 3종(`head.py` 코끝 / `eyebrow.py` 미간 / `forehead.py` 코-눈 혼합점)과 손 제스처, 실시간 튜닝 UI가 들어 있습니다 | `8월 하순` |
-| [**`광명테크 개발 일지/`**](광명테크%20개발%20일지/) | ★ **날짜별 개발일지 42편.** 문제·원인·해결·측정값을 매일 기록했습니다. 오류 모음·용어 정리·참고 논문 정리도 같이 있습니다 | `7~8월` |
+| [**`리모콘 ui/`**](리모콘%20ui/) | **최종 결과물.** 헤드트래커 3종(`head.py` 코끝 / `eyebrow.py` 미간 / `forehead.py` 코-눈 혼합점)과 손 제스처, 실시간 튜닝 UI가 들어 있습니다 | `8월 하순` |
+| [**`광명테크 개발 일지/`**](광명테크%20개발%20일지/) | **날짜별 개발일지 42편.** 문제·원인·해결·측정값을 매일 기록했습니다. 오류 모음·용어 정리·참고 논문 정리도 같이 있습니다 | `7~8월` |
 | [`주 목표/OpenVINO.ver/`](주%20목표/OpenVINO.ver/) | 추론 엔진 확정판. 인텔 CPU와 내장 그래픽만 쓰는 구성입니다(키오스크에 별도 GPU가 없습니다). **커밋 75건으로 기록이 가장 촘촘합니다** | `7/06~7/24` |
 | [`GMtech_project/`](GMtech_project/) | 팀 본체 저장소(손 제스처). 이 위에 헤드트래커를 얹었습니다 | `7/23~8/04` |
 | [`GMtech_project2/`](GMtech_project2/) | 손끝 방향판(D-pad) 갈래 | `8월 초` |
@@ -88,8 +107,6 @@ flowchart TD
 | [`프로토타입_1/`](프로토타입_1/) | GPU 있는 판과 없는 판으로 나눈 초기 갈래 | `7/13` |
 | [`gesture_model/`](gesture_model/) | 가장 초기 실험 — 손 제스처 분류 모델 학습 | `7월 초` |
 | [`광명테크 ppt 일지 자료/`](광명테크%20ppt%20일지%20자료/) | 주차별 세미나·중간보고·최종보고서, 시연 영상, 산업인턴 업무일지 | `7~9월` |
-
----
 
 ## 기술적으로 신경 쓴 부분
 
@@ -148,8 +165,6 @@ flowchart TD
 
 </details>
 
----
-
 ## 대표 문제 해결
 
 | 문제 | 어떻게 풀었나 |
@@ -158,8 +173,6 @@ flowchart TD
 | **성능 가설을<br>두 번 오판** | "다른 프로그램이 CPU를 써서 느리다"는 가설로 최적화했지만 실패했습니다. 항목별로 실측하니 **다른 스레드가 놀아도 항상 15~16 ms**가 나왔고, 추적 끝에 **윈도우 타이머의 최소 단위**(15.6 ms)가 병목임을 찾아 대기 방식을 바꿔 **19.8 → 10.4 ms**로 줄였습니다 |
 | **어림값 대신<br>측정 도구를 제작** | 커서가 좌우로 움직일 때 포물선으로 휘는 문제를 어림값으로 두 번 고치려다 악화시켰습니다. 곡률 실측 도구(`measure_arc.py`)를 만들어 2차 회귀분석으로 계수를 구했고, 그 과정에서 **보정식이 화면 끝을 넘으면 발산하는 진짜 버그**를 찾아 근본 수정하고 **회귀 테스트**를 남겼습니다. 이 곡률 보정은 8월 말 상대 회전 매핑으로 바꾸면서 필요 없어졌습니다(아래) |
 | **출시 전에<br>시험 환경부터 의심** | 시험은 전부 통과했는데, 키오스크에 깔리는 버전 조합(OpenCV 4.10)으로 다시 돌리자 **렌즈 보정 한 번에 20초**가 걸렸습니다(개발 PC의 5.0은 0.1초대). 설치 버전을 올리고, 키오스크에 까는 방식 그대로 다시 깔아 검증했습니다. 오래 켜 두는 시험에서 한 트래커만 실패한 것도 원인을 재현해 보니 **시험 도구가 확인할 기록을 지우고 있었습니다** |
-
----
 
 ## 출시 준비 — 인턴 3개월차 (2026.09)
 
@@ -178,8 +191,6 @@ flowchart TD
 전체 기록은 **[개발일지 INDEX](광명테크%20개발%20일지/INDEX.md)** ·
 [오류 모음](광명테크%20개발%20일지/01_오류_모음.md) ·
 [참고 논문·기술](광명테크%20개발%20일지/04_참고_논문_기술.md) 참고.
-
----
 
 ## 실행 환경
 

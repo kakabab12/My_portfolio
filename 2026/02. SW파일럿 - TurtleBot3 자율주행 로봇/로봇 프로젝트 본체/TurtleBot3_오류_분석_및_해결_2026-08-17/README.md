@@ -1,4 +1,16 @@
-# TurtleBot3 Jetson 이전 오류 분석 및 정상화 기록
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2602_err_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2602_err_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2602_err_dark.svg">
+  <img src="../../../../assets/readme/2602_err_light.svg" width="100%" alt="Jetson 으로 옮길 때의 오류 분석. 원인을 찾아 정상으로 돌려놓은 기록입니다 (2026-08-17)">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">02 TurtleBot3</a> / <a href="../README.md">로봇 프로젝트 본체</a> / <b>오류 분석</b><br>
+이전: <a href="../led_test_ws/src/led_status_node/README.md">LED 시험</a></sub></p>
+
+<!-- readme-header:end -->
 
 - 작성일: 2026-08-17
 - 대상: Jetson Orin Nano, Ubuntu 22.04, ROS 2 Humble

@@ -1,4 +1,15 @@
-# 그림
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2601_fig_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../../assets/readme/2601_fig_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2601_fig_dark.svg">
+  <img src="../../../../../../assets/readme/2601_fig_light.svg" width="100%" alt="측정 그림. 그림생성.py 가 원자료 CSV 로 그린 것입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../../README.md">포트폴리오</a> / <a href="../../../../../README.md">2026년</a> / <a href="../../../../README.md">01 배리어프리 키오스크</a> / <a href="../../README.md">리모콘 ui (최종본)</a> / <b>측정 그림</b></sub></p>
+
+<!-- readme-header:end -->
 
 `데이터 수치/그림생성.py`가 만듭니다. **손으로 고치지 마세요** — 다시 만들면
 덮어써집니다. 숫자를 바꿔야 하면 원자료(CSV)나 그 스크립트를 고치세요.

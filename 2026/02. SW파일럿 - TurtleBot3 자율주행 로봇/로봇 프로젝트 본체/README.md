@@ -1,4 +1,15 @@
-# 2026 SW 파일럿 로보틱스 1팀 프로젝트
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2602_body_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../assets/readme/2602_body_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2602_body_dark.svg">
+  <img src="../../../assets/readme/2602_body_light.svg" width="100%" alt="로봇 프로젝트 본체. SW 파일럿 로보틱스 1팀의 코드와 문서입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">02 TurtleBot3</a> / <b>로봇 프로젝트 본체</b></sub></p>
+
+<!-- readme-header:end -->
 
 TurtleBot3 Burger와 Jetson Orin Nano로 만든 로봇 프로젝트입니다. 손 제스처·조이스틱·자이로
 장갑으로 직접 몰기, SLAM/Nav2로 웨이포인트 순찰하기, 기어박스 소리로 이상 감지해 OpenCR

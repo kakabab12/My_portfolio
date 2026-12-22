@@ -1,4 +1,16 @@
-# gesture_kiosk — 제스처 인식 배리어프리 민원발급기 (추론)
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_final_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_final_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_final_dark.svg">
+  <img src="../../../../assets/readme/2601_final_light.svg" width="100%" alt="gesture_kiosk 최종본. 헤드트래커와 손 제스처를 모두 넣은 마지막 판입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <b>리모콘 ui (최종본)</b><br>
+다음: <a href="../사이드%20프로젝트/depth_realtime/README.md">실시간 깊이 추정</a></sub></p>
+
+<!-- readme-header:end -->
 
 (주)광명테크 인턴 프로젝트. USB 카메라 1대로 제스처를 실시간 인식해
 키오스크 프로그램으로 이벤트를 전달한다. **기획서(기획서.docx)의
@@ -49,7 +61,7 @@ py main.py --debug                  :: + 카메라·판정 계기판 창을 켠 
 - 사용자 손 선별(hand_select): **단일 손 추적**(07-31 라벨 제거) — 움직여서
   지시한 손 하나를 공간 연속성으로 고정하고, 교체는 그 손을 내린 뒤에만.
   앞단에 **머리 앵커 게이트**(포즈 기반 — 마스크·모자 무관)가 가장 가까운
-  사람의 팔 도달 반경 밖 손을 차단한다. **★한 명 사용 가정** (docs/TODO.md №1-2)
+  사람의 팔 도달 반경 밖 손을 차단한다. **한 명 사용 가정** (docs/TODO.md №1-2)
 - 스펙 변천: 주먹→펴기(07-15 제거) → 손등/팔등(07-15 2차 제거) → 고개 꾸벅(07-16
   제거) → 쓸기 일원화(07-16) → **현행: 손 모양 기준(07-23 — 보고서 개정 반영)**
 
@@ -83,7 +95,7 @@ gesture_kiosk/
 │   ├─ postprocess/mouth_gesture.py   # 입 벌리기 클릭·드래그 판정 + 클릭 중 커서 붙잡기
 │   ├─ utils/display_size.py          # 화면 실치수(mm) — EDID, 회전 화면 보정
 │   ├─ pipeline/realtime_loop.py     # 실시간 루프 조립 (멀티스레딩)
-│   └─ pipeline/event_sender.py      # ★ 회사 프로그램 연동 접점 (stdio/console)
+│   └─ pipeline/event_sender.py      # [연동] 회사 프로그램 연동 접점 (stdio/console)
 ├─ scripts/                 # calibrate(임계 자동 보정) · pipe_listen · download_weights
 │                           #   · benchmark · smoke_test · eval_accuracy
 ├─ tests/                   # 단위 테스트 961건 + 세 트래커 스모크 실행기 (카메라·모델 없이 실행 가능)
@@ -91,7 +103,7 @@ gesture_kiosk/
 └─ docs/TODO.md             # 작업 분해 및 회사 확인 필요 항목
 ```
 
-★ 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
+`[연동]` 표시는 **회사 키오스크 프로그램과의 연동 접점** (기획서 1.2, 9장 №7·№8).
 
 ## 실행 모드
 
@@ -293,7 +305,7 @@ py forehead.py                    # auto — 화면 해상도를 보고 결정
   Apache·MIT 모두 배포물에 라이선스 문서를 함께 넣는 것이 통상 절차이고, 제품 화면에 표시할 의무는 없다.
   구 HaGRID YOLOv10 ONNX 엔진(AGPL 리스크)·rtmlib/ONNX Runtime 포즈 스택은
   코드·가중치 모두 제거 완료 (기획서 9장 №9 — MediaPipe 하나로 해소)
-  ⚠ Pillow는 head.py/eyebrow.py/forehead.py가 한글 텍스트 렌더링(`put_korean_text`)에
+  Pillow는 head.py/eyebrow.py/forehead.py가 한글 텍스트 렌더링(`put_korean_text`)에
   직접 쓰는데도 이 절과 requirements.txt에 그동안 빠져 있었다(2026-08-27 라이선스
   재검토 중 발견 — MediaPipe의 다른 의존인 matplotlib을 통해 우연히 설치돼 있었을
   뿐 명시된 의존성이 아니었다). requirements.txt에 직접 추가하고 이 절에도 반영했다.

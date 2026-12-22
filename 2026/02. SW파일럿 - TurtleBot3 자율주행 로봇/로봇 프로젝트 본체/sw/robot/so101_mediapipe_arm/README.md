@@ -1,4 +1,16 @@
-# SO-101 MediaPipe 팔 관절 조종
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_so101_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../../assets/readme/2602_so101_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_so101_dark.svg">
+  <img src="../../../../../../assets/readme/2602_so101_light.svg" width="100%" alt="SO-101 팔 관절 조종. 웹캠에 비친 한쪽 팔로 SO-101 로봇팔을 움직입니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../../README.md">포트폴리오</a> / <a href="../../../../../README.md">2026년</a> / <a href="../../../../README.md">02 TurtleBot3</a> / <a href="../../../README.md">로봇 프로젝트 본체</a> / <a href="../README.md">손짓 조종</a> / <b>SO-101 팔 조종</b><br>
+이전: <a href="../firmware/esp32_mpu6050_glove/README.md">자이로 장갑</a> &nbsp;·&nbsp; 다음: <a href="../runtime_sources/README.md">실행 소스 묶음</a></sub></p>
+
+<!-- readme-header:end -->
 
 웹캠에서 사용자의 **한쪽 팔 관절**과 손 모양을 인식해 SO-101 follower arm을
 상대 위치 방식으로 조종하는 독립 예제입니다. 기존 TurtleBot3 제스처 코드에는

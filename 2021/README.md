@@ -1,12 +1,22 @@
-<div align="center">
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
 
-# 2021년 작업
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../assets/readme/2021_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../assets/readme/2021_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/2021_dark.svg">
+  <img src="../assets/readme/2021_light.svg" width="100%" alt="2021년 작업. Node.js 와 MongoDB 를 처음 써 본 해입니다">
+</picture>
+
+<p align="center"><sub><a href="../README.md">포트폴리오</a> / <b>2021년</b><br>
+이전: <a href="../2024/README.md">2024년</a> &nbsp;·&nbsp; 다음: <a href="../개인%20프로젝트/README.md">개인 프로젝트</a></sub></p>
+
+<!-- readme-header:end -->
+
+<div align="center">
 
 웹 개발의 시작 — Node.js + MongoDB
 
 </div>
-
----
 
 이 저장소에서 **가장 오래된 작업**입니다. 학부 1~2학년 때 Node.js와 NoSQL을
 처음 만져 본 기록이라, 지금 보면 부족한 곳이 많습니다.
@@ -20,8 +30,6 @@
 <td align="center" width="100%"><a href="01.%20Express%20블로그%20-%20게시판/"><img src="../assets/thumbs/express.png" width="220" alt="01 Express 블로그 첫 화면"></a><br><sub>01 Express 블로그 첫 화면</sub></td>
 </tr>
 </table>
-
----
 
 ## 이때와 지금
 

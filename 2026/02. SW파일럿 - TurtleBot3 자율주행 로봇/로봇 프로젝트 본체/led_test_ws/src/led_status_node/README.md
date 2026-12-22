@@ -1,4 +1,16 @@
-# Jetson Orin Nano ROS 2 LED 테스트
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_led_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../../assets/readme/2602_led_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../assets/readme/2602_led_dark.svg">
+  <img src="../../../../../../assets/readme/2602_led_light.svg" width="100%" alt="Jetson LED 시험. ROS 2 로 초록과 빨간 LED 를 켜고 끕니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../../README.md">포트폴리오</a> / <a href="../../../../../README.md">2026년</a> / <a href="../../../../README.md">02 TurtleBot3</a> / <a href="../../../README.md">로봇 프로젝트 본체</a> / <b>LED 시험</b><br>
+이전: <a href="../../../sw/robot/README.md">손짓 조종</a> &nbsp;·&nbsp; 다음: <a href="../../../TurtleBot3_오류_분석_및_해결_2026-08-17/README.md">오류 분석</a></sub></p>
+
+<!-- readme-header:end -->
 
 물리 헤더 핀(BOARD) 31번은 초록색, 33번은 빨간색으로 사용합니다. 각 LED에는 적절한 직렬 저항을 사용하고 Jetson과 모듈의 GND를 공통으로 연결하세요. GPIO에는 5 V를 인가하지 마세요.
 

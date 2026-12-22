@@ -1,4 +1,15 @@
-# 기어박스 소리 이상 감지
+<!-- readme-header:start (assets/readme/build.py 가 만듦) -->
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../../../../../assets/readme/2602_sound_m_dark.svg">
+  <source media="(max-width: 600px)" srcset="../../../../../../../../../../assets/readme/2602_sound_m_light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../../../../../assets/readme/2602_sound_dark.svg">
+  <img src="../../../../../../../../../../assets/readme/2602_sound_light.svg" width="100%" alt="기어박스 소리 이상 감지. 마이크 소리를 3초마다 듣고 정상인지 판정합니다">
+</picture>
+
+<p align="center"><sub><a href="../../../../../../../../../../README.md">포트폴리오</a> / <a href="../../../../../../../../../README.md">2026년</a> / <a href="../../../../../../../../README.md">02 TurtleBot3</a> / <a href="../../../../../../../README.md">로봇 프로젝트 본체</a> / <a href="../../../../../README.md">손짓 조종</a> / <a href="../../../../README.md">실행 소스 묶음</a> / <a href="../README.md">로보틱스 PBL</a> / <b>소리 이상 감지</b></sub></p>
+
+<!-- readme-header:end -->
 
 Jetson Orin Nano에서 ROS 2 노드로 패키징할 수 있도록 준비한 기어박스 정상/비정상 감지 모델과 추론 코드입니다. 원음 WAV와 학습용 ZIP은 저장소에 넣지 않습니다.
 
