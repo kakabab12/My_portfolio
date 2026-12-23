@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>10 수업 정리 노트</b><br>
-이전: <a href="../09.%20수업%20과제/README.md">09 수업 과제</a></sub></p>
+이전: <a href="../09.%20수업%20과제/README.md">09 수업 과제</a> &nbsp;·&nbsp; 다음: <a href="../11.%20학부연구생%20-%20말로%20시키는%20로봇팔%20AI/README.md">11 말로 시키는 로봇팔 AI</a></sub></p>
 
 <!-- readme-header:end -->
 

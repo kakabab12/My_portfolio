@@ -15,9 +15,12 @@ P5 = Y26 + "05. 웹캠 로봇팔 원격조종"
 P6 = Y26 + "06. 웹서버 DB 연동 기초"
 P7 = Y26 + "07. 학부연구생 - 웹캠 PiPER 원격조종"
 P8 = Y26 + "08. 학부연구생 - PiPER 로봇팔 2대 조종"
+P11 = Y26 + "11. 학부연구생 - 말로 시키는 로봇팔 AI"
 Q1 = Y25 + "01. 캡스톤 - 라즈베리파이 선별시스템"
 Q2 = Y25 + "02. SW파일럿 - 웹 로봇제어 UI"
 Q3 = Y25 + "03. XAMPP 웹 자기소개서"
+vla = (P11 + "/assets/비교_장면1135.gif", .62, (.1, .09, .4, .77))
+vla_after = (P11 + "/assets/비교_장면1135.gif", .97, (.1, .09, .4, .77))
 two = (P8 + "/assets/시뮬_팔2대.gif", .5, (.14, .13, .86, .73))
 hands = (P8 + "/assets/손9점_웹캠2대_1216.gif", .5, (0, .14, .5, 1))
 kiosk = (P1 + "/assets/headtracker_nose.gif", .875, (0, .07, 1, .5))
@@ -35,7 +38,7 @@ pp = (P7 + "/point_policy/img/pp_sim_4k.gif", .5, (.1, .12, .9, 1))
 PAGES = {
     "README.md": dict(slug="home", kind="hero", eyebrow="이지용  ·  개발 포트폴리오", title="카메라로 사람을 읽어\n기계를 움직입니다",
                       sub="키오스크 입력 장치, 자율주행 로봇, 비전 검사 설비,\n연구실 로봇팔을 만들었습니다", chips=["컴퓨터 비전", "로봇", "실시간 추론"],
-                      pics=[two, kiosk, cell, patrol_s, medical, hands], layout="grid", stats="stats_home",
+                      pics=[vla, kiosk, cell, patrol_s, medical, two], layout="grid", stats="stats_home",
                       buttons=[("로봇팔 시연 영상", "play", YT, 1), ("프로젝트 보기", "home", "#한눈에-보기"), ("연구 기록 LAB-1309", "book", LAB), ("기술 용어집", "doc", "기술_용어집.md"), ("실행 가이드", "code", "실행_가이드.md")]),
 }
 
@@ -44,8 +47,8 @@ def add(path, slug, kind, eyebrow, title, sub, **k):
     PAGES[path.rstrip("/") + "/README.md"] = dict(slug=slug, kind=kind, eyebrow=eyebrow, title=title, sub=sub, **k)
 
 
-add(Y26, "2026", "hero", "포트폴리오  ·  2026", "2026년 작업", "학부연구생, 기업 인턴, 캡스톤, 팀 로봇,\n대회까지 여덟 가지입니다", name="2026년",
-    chips=["프로젝트 8개"], pics=[kiosk, patrol_s, cell, medical, arm, guest, screen, two], layout="grid")
+add(Y26, "2026", "hero", "포트폴리오  ·  2026", "2026년 작업", "학부연구생, 기업 인턴, 캡스톤, 팀 로봇,\n대회까지 아홉 가지입니다", name="2026년",
+    chips=["프로젝트 9개"], pics=[vla, kiosk, patrol_s, cell, medical, arm, screen, two], layout="grid")
 add(P1, "2601", "hero", "2026  ·  01  ·  기업 인턴", "배리어프리 키오스크\n입력 장치", "손을 쓰기 어려운 사람이 고개와 입만으로\n민원발급기를 쓰게 합니다", name="01 배리어프리 키오스크",
     chips=["2026.07 ~ 09", "MediaPipe", "OpenVINO", "웹캠 1대"], pics=[chart, kiosk], layout="two", stats="stats_01",
     buttons=[("최종본 코드", "code", P1 + "/리모콘 ui/gesture_kiosk/README.md", 1), ("개발일지 42편", "book", P1 + "/광명테크 개발 일지"), ("측정 그림", "chart", P1 + "/리모콘 ui/gesture_kiosk/데이터 수치/그림/README.md")])
@@ -157,8 +160,14 @@ for y, n, cs in [
     for i, (c, sub, m) in enumerate(cs, 1):
         add(f"{y}{n}. 수업 정리 노트/{c}", f"{y[2:4]}{n}_{i}", "small", y[:4] + "  ·  수업 정리 노트", c, sub, motif=m)
 
+add(P11, "2611", "hero", "2026  ·  11  ·  학부연구생", "말로 시키는\n로봇팔 AI", "일하는 도중에 새 명령을 받아도\n처음으로 돌아가지 않고 둘 다 끝냅니다", name="11 말로 시키는 로봇팔 AI",
+    chips=["2026.09 ~", "SmolVLA", "PyTorch", "MuJoCo"], pics=[vla, vla_after], layout="two", stats="stats_11",
+    buttons=[("결과 보기", "chart", "#결과", 1), ("찾아서 고친 문제", "code", "#재-보고-찾아서-고친-문제"), ("연구 기록 LAB-1309", "book", LAB)])
+
 STATS = {
-    "stats_home": [("81%", "말로 시킨 물건 옮기기", "시뮬레이션 150장면, VLA + 다듬기"), ("10.4 ms", "키오스크 화면 1프레임", "19.8 ms 에서 47% 줄임"),
+    "stats_11": [("50 / 50", "일 두 개를 모두 끝낸 장면", "시뮬 기본 설정, 처음 보는 장면"), ("39 / 50", "지시문만 바꾸고 다시 시도", "같은 장면에서 비교한 방법"),
+                 ("4 / 50", "물체를 떨어뜨린 장면", "비교 방법은 27 / 50"), ("35초", "한 장면에 걸린 평균 시간", "비교 방법은 71초")],
+    "stats_home": [("50 / 50", "도중에 온 새 명령까지 끝냄", "시뮬 기본 설정, 일 2개, 새 장면"), ("10.4 ms", "키오스크 화면 1프레임", "19.8 ms 에서 47% 줄임"),
                    ("0.7 cm", "실물 로봇팔이 목표를 따라간 오차", "중간값, 80초 시험"), ("99.0%", "로봇팔 통 적재 3단계", "시뮬레이션 기본 장면, 논문")],
     "stats_01": [("1.1 GB", "배포 용량", "8 GB 에서 86% 줄임"), ("10.4 ms", "화면 1프레임", "19.8 ms 에서 47% 줄임"),
                  ("0.78 px", "끌기 중 커서 떨림", "2.05 px 에서 62% 줄임"), ("4초 안", "카메라 고장 뒤 자동 복구", "전에는 조용히 멈춤")],

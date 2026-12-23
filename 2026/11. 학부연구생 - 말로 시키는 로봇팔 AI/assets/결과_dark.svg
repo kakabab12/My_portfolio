@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 262" font-family="-apple-system,'Segoe UI','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<rect width="900" height="262" rx="8" fill="#0d1117"/>
+<text x="24" y="34" font-size="18" font-weight="700" fill="#e6edf3">일 두 개를 모두 끝낸 장면의 비율</text>
+<text x="24" y="56" font-size="13" fill="#9198a1">시뮬레이션 기본 설정, 처음 보는 장면 50개. 가는 선은 95% 신뢰구간</text>
+<line x1="270.0" y1="74" x2="270.0" y2="226" stroke="#262c36"/>
+<text x="270.0" y="246" font-size="12" text-anchor="middle" fill="#9198a1">0%</text>
+<line x1="400.0" y1="74" x2="400.0" y2="226" stroke="#262c36"/>
+<text x="400.0" y="246" font-size="12" text-anchor="middle" fill="#9198a1">25%</text>
+<line x1="530.0" y1="74" x2="530.0" y2="226" stroke="#262c36"/>
+<text x="530.0" y="246" font-size="12" text-anchor="middle" fill="#9198a1">50%</text>
+<line x1="660.0" y1="74" x2="660.0" y2="226" stroke="#262c36"/>
+<text x="660.0" y="246" font-size="12" text-anchor="middle" fill="#9198a1">75%</text>
+<line x1="790.0" y1="74" x2="790.0" y2="226" stroke="#262c36"/>
+<text x="790.0" y="246" font-size="12" text-anchor="middle" fill="#9198a1">100%</text>
+<text x="256" y="105" font-size="14.5" text-anchor="end" font-weight="700" fill="#e6edf3">작업 스택 (이 연구)</text>
+<path d="M270 86h516.0q4 0 4 4v20q0 4 -4 4h-516.0z" fill="#4f94e8"/>
+<path d="M752.9 100H790.0M752.9 95v10M790.0 95v10" stroke="#e6edf3" stroke-width="1.5" fill="none"/>
+<text x="800" y="105" font-size="15" font-weight="700" fill="#e6edf3">50 / 50</text>
+<text x="256" y="153" font-size="14.5" text-anchor="end" font-weight="400" fill="#e6edf3">지시문만 바꾸기 + 다시 시도</text>
+<path d="M270 134h401.6q4 0 4 4v20q0 4 -4 4h-401.6z" fill="#57616d"/>
+<path d="M606.7 148H723.7M606.7 143v10M723.7 143v10" stroke="#e6edf3" stroke-width="1.5" fill="none"/>
+<text x="734" y="153" font-size="15" font-weight="700" fill="#e6edf3">39 / 50</text>
+<text x="256" y="201" font-size="14.5" text-anchor="end" font-weight="400" fill="#e6edf3">지시문만 바꾸기</text>
+<path d="M270 182h235.2q4 0 4 4v20q0 4 -4 4h-235.2z" fill="#57616d"/>
+<path d="M441.4 196H579.9M441.4 191v10M579.9 191v10" stroke="#e6edf3" stroke-width="1.5" fill="none"/>
+<text x="590" y="201" font-size="15" font-weight="700" fill="#e6edf3">23 / 50</text>
+</svg>
