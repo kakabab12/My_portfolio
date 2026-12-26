@@ -3,6 +3,10 @@
 MuJoCo 로 살색 손 두 개를 그려 두 카메라 영상으로 만들고 (MediaPipe 가 실제로 찾음), teleop_pair.main 을 그대로 돌린다.
 손이 각자 다른 길로 움직일 때 왼팔은 왼손, 오른팔은 오른손만 따라가는지, 오른손이 사라지면 오른팔만 멈추는지, 기록·B·끝내기가 되는지 본다.
 그린 손이라 손가락 오므리기(그리퍼)는 여기서 시험하지 않는다 (MediaPipe 가 쥔 모양의 그린 손은 못 찾음 → fake_pair.py 에서 시험).
+
+12/27  E2E_NOWIN=1          창을 띄우지 않고
+       E2E_STALL=8:0.8,17:0.8   시험 시간 8초와 17초에 창 그리기가 0.8초씩 멈춤 (팔은 계속 따라가야 함)
+       E2E_STALL=8:3        2초 넘게 멈춤 (두 팔이 멈추고, 멈춘 동안 누른 SPACE 로 다시 움직이지 않아야 함)
 """
 import glob
 import json
@@ -32,6 +36,8 @@ FPS = int(os.environ.get("E2E_FPS", "20"))
 # 12/16: 화면 크기 (teleop_pair 기본이 2048x1536 으로 바뀜). E2E_RES=1280x960 이면 예전 크기로
 RES = tuple(int(v) for v in os.environ.get("E2E_RES", "2048x1536").split("x"))
 T_SPACE, T_REC, T_GONE, T_BACK, T_KEY2, T_STOP, T_B, T_END = 3.0, 4.0, 11.0, 13.5, 15.0, 19.0, 20.0, 25.0
+STALL = [tuple(float(v) for v in x.split(":")) for x in os.environ.get("E2E_STALL", "").split(",") if x]
+LONG = [x for x in STALL if x[1] > tp.UI_STOP_S]                # 이만큼 멈추면 두 팔이 서야 함
 LEAD = 4.0                                                     # 프로그램·팔이 켜질 때까지 영상은 첫 장
 
 
@@ -149,6 +155,8 @@ def main():
         FakeGrab.video.append(p.paint(hands))
     out = tempfile.mkdtemp(prefix="pair_e2e_")
     keys = [(T_SPACE, " "), (T_REC, "r"), (T_KEY2, "2"), (T_STOP, " "), (T_STOP + 0.5, "r"), (T_B, "b"), (T_END - 0.5, "q")]
+    if LONG:                                                   # 멈춘 동안 SPACE 를 눌렀다 (창이 풀린 뒤에 들어옴)
+        keys = [(T_SPACE, " "), (T_REC, "r"), (LONG[0][0] + 1.0, " "), (T_STOP + 0.5, "r"), (T_END - 0.5, "q")]
     done, shots, log = set(), {}, []
 
     def wait_key(ms=1):
@@ -160,10 +168,15 @@ def main():
                 return ord(k)
         return 255
 
-    real_show = cv2.imshow
+    if os.environ.get("E2E_NOWIN") == "1":
+        cv2.imshow = cv2.namedWindow = cv2.destroyAllWindows = lambda *a, **k: None
+        cv2.getWindowProperty = lambda *a, **k: 1.0
+    real_show, stall = cv2.imshow, list(STALL)
 
     def show(win, img):
         now = time.monotonic() - FakeGrab.t0 - LEAD
+        if stall and now >= stall[0][0]:
+            time.sleep(stall.pop(0)[1])
         for name, t in (("따라감", 8.0), ("오른손_없음", 12.8), ("처음자세", T_B + 1.0)):
             if name not in shots and now >= t:
                 shots[name] = img.copy()
@@ -192,9 +205,21 @@ def main():
         ok_all &= bool(ok)
         print(("  통과  " if ok else "  실패  ") + name + (f"  ({info})" if info else ""))
     check("기록 파일 하나가 저장됨", len(eps) == 1, str(len(eps)))
-    if eps:
+    if eps and LONG:
+        z = np.load(eps[0], allow_pickle=True)
+        tt = z["t"] - FakeGrab.t0 - LEAD
+        t0, d = LONG[0]
+        for s, pre in (("왼", "l_"), ("오른", "r_")):
+            fol = z[pre + "follow"].astype(bool)
+            run, off = fol[(tt > T_SPACE + 1) & (tt < t0 + tp.UI_STOP_S - 0.3)], fol[tt > t0 + tp.UI_STOP_S + 0.5]
+            check(f"{s}팔: 창이 {tp.UI_STOP_S:.0f}초 멈출 때까지는 따라가다가 멈추고, 멈춘 동안 누른 SPACE 로 다시 움직이지 않음",
+                  run.all() and len(off) and not off.any(), f"그 전 {run.mean():.2f}, 그 뒤 {off.mean():.2f}")
+    elif eps:
         z = np.load(eps[0], allow_pickle=True)
         tt = z["t"] - FakeGrab.t0 - LEAD                       # 시험 시간
+        if STALL:
+            fl = z["l_follow"].astype(bool)[(tt > T_SPACE + 1) & (tt < T_STOP - 0.3)]
+            check("창 그리기가 멈춰도 왼팔은 끊기지 않고 따라감", fl.all(), f"{fl.mean():.2f}, 멈춤 " + ", ".join(f"{a_:g}초에 {b_:g}초" for a_, b_ in STALL))
         check("두 팔 값이 한 파일에", {"l_q", "r_q", "l_hand", "r_hand", "l_wrist_jpg", "r_wrist_jpg", "front_jpg", "l_tri3d"} <= set(z.files), f"{len(z['t'])}줄, 초당 {len(tt) / (tt[-1] - tt[0]):.0f}번")
         true = {s: np.array([path(t, s) for t in tt]) for s in SIDES}
         for s, pre in (("left", "l_"), ("right", "r_")):

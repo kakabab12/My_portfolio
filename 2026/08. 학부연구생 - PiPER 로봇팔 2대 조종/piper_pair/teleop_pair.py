@@ -14,6 +14,7 @@
   TAB 손 모양 (손 전체 ↔ 엄지·검지)   G 그리퍼   Y 손 돌림   O 집게 방향 (손목 돌림 ↔ 손바닥)   [ ] 집게 약하게·세게   C 종이 다시 찾기   Q 끝
 안전
   - 손을 1초 넘게 놓친 팔은 멈춘다 (다른 팔은 계속). 카메라 프로그램이 0.5초 넘게 말이 없으면 두 팔 다 멈춘다.
+  - 카메라 창이 2초 넘게 멈추면 두 팔 다 멈춘다 (키가 안 먹는 상태). 창이 멈춘 동안 누른 SPACE 로 다시 움직이기 시작하지는 않는다.
   - 두 팔이 2 cm 안으로 가까워지면 더 다가가지 않고, 8 cm 안에서는 느려진다 (pair_guard.py).
   - 따라가는 중에는 왼손·오른손을 바꾸지 않는다. 두 손이 잠깐 겹쳐 하나만 보이면 안 보이는 쪽 팔은 그 자리.
 보정: 종이(A4)만 두 카메라에 보이면 된다. 손을 펴서 재는 보정은 필요 없다 (두 카메라 삼각측량이라 손 크기를 몰라도 됨).
@@ -21,6 +22,9 @@
 12/11 손 점 9개 (기본 --points paper9, 교수님 논문 Point Policy 처럼): 손목·엄지 4점·검지 4점만 삼각측량하고, 집게 끝 = 엄지 끝·검지 끝
 가운데, 그리퍼 = 두 끝 사이, 방향 = 기준 손 9점 → 지금 9점 회전. 화면에는 9점을 선으로 잇고(엄지 끝 주황, 검지 끝 노랑) 그 손이
 가리키는 집게 점 5개(하늘색)를 같이 그린다. TAB 으로 9점 → 손 전체(21점) → 엄지·검지(21점) 차례로 바꾼다. 예전 기본은 --points all21.
+
+12/27 손 재기·보내기는 따로 도는 쓰레드(control)가 하고, 메인은 창 그리기와 키만 한다. 전에는 한 줄로 돌아서 창 그리기가 0.5초 넘게
+멈추면 팔로 가는 신호도 끊겨 두 팔이 멈췄다. 창이 멈추면 SPACE 도 안 먹으므로, 창이 UI_STOP_S 넘게 멈추면 여기서 두 팔 따라가기를 끈다.
 """
 import argparse
 import json
@@ -58,6 +62,9 @@ LOST_S = 1.0
 SKEW_S = 0.018                              # 두 카메라 사진이 이 안에 찍혔으면 짝 (초당 30장의 반 박자)
 WAIT_S = 0.05                               # 짝이 안 맞아도 이만큼 지나면 있는 것으로 잰다
 DRAW_S = 0.02                               # 화면 그리기 간격 (손 재기·보내기가 먼저)
+UI_STOP_S = 2.0                             # 12/27 창·키가 이만큼 멈추면 두 팔 따라가기를 끔 (키로 멈출 수 없는 상태라서)
+UI_HOLD_S = 0.7                             # 창이 0.5초 넘게 멈췄다 풀린 뒤 이동안은 SPACE·1·2 가 끄기만 함 (멈춘 동안 누른 키가 뒤늦게 들어옴)
+UI_SLOW_S = 0.3                             # 창 그리기가 이보다 오래 걸리면 어디서 걸렸는지 터미널에 적음
 HAND_MODES = (("paper9", "pinch"), ("all21", "whole"), ("all21", "pinch"))     # TAB 차례 (12/11)
 ORIENT_NAME = {"twist": "wrist", "palm": "palm"}            # 12/16 화면 표시
 MODE_NAME = {("paper9", "pinch"): "9 POINTS (PAPER)", ("all21", "whole"): "WHOLE HAND", ("all21", "pinch"): "THUMB+INDEX"}
@@ -496,9 +503,17 @@ def run(a, kin, real, proc, arm_of, links):
         if text:
             msg, msg_t = text, time.monotonic()
 
-    while True:
+    # 12/27 보내기와 창 그리기를 나눔: control 쓰레드 = 손 재기·팔 소식·보내기, 메인 = 창·키 (창 함수는 메인에서만 불러야 함)
+    lock = threading.Lock()                                    # 아래 값들을 두 쪽이 같이 씀
+    stepped, done = threading.Event(), threading.Event()
+    ctl_err, ui_slow = [], []
+    ui_t = time.monotonic()                                    # 창·키가 마지막으로 돈 때
+    ready, st, conn = False, {s: None for s in SIDES}, {s: False for s in SIDES}
+
+    def wait_hands():
+        nonlocal t_fuse
         t = time.monotonic()
-        # 두 카메라의 손 찾기 결과가 짝이 맞을 때까지 (40 ms 넘게 안 오면 그대로 돈다: 연결 유지·화면·키)
+        # 두 카메라의 손 찾기 결과가 짝이 맞을 때까지 (40 ms 넘게 안 오면 그대로 돈다: 연결 유지)
         t_lim = t + 0.04
         with cond:
             while True:
@@ -513,6 +528,12 @@ def run(a, kin, real, proc, arm_of, links):
             new = [False, False]
         else:
             t_fuse = t
+        return outs, new, fuse
+
+    def step(outs, new, fuse):
+        """한 박자: 종이 보정 → 두 손 재기 → 팔 소식 → 보내기 (lock 을 잡고 부름)."""
+        nonlocal t_prev, fps, pair, msg, msg_t, recheck_until, warn_until, t_paper, seen, rec_req, rec_mis, ready, st, conn
+        t = time.monotonic()
         for i in (0, 1):
             if new[i]:
                 frames[i], _, n_seen[i], dets[i] = outs[i]
@@ -612,6 +633,9 @@ def run(a, kin, real, proc, arm_of, links):
                     rec_req, rec_mis = False, None
             else:
                 rec_mis = None
+        if t - ui_t > UI_STOP_S and any(h.follow for h in hs.values()):
+            stop_all("window was stuck: both arms stopped (SPACE again)")
+            print(f"[화면] 창이 {UI_STOP_S:.0f}초 넘게 멈춰 있어 키로 멈출 수 없으므로 두 팔 따라가기를 껐습니다")
         # ── 보내기 ──
         for hand in SIDES:
             s, h = arm_of[hand], hs[hand]
@@ -623,12 +647,9 @@ def run(a, kin, real, proc, arm_of, links):
                           ypref=round(math.radians(-60 if hand == "right" else 60), 4), disc=disc_n, home=home_n, nl=nl_n, halt=halt_n, bye=0,
                           gm=int(grip_mode == "pinch"), src=(2 if h.raw is not None else 0),
                           om=orient, tw=(None if h.meas is None or h.meas.get("twist") is None else round(float(h.meas["twist"]), 4)), **extra)
-        # ── 그리기 (보내기가 끝난 뒤, 밀리면 건너뜀) ──
-        with cond:
-            behind = any(w.out[2] != n_seen[i] for i, w in enumerate(workers)) and fuse
-        if t - t_draw < (0.1 if behind else DRAW_S):
-            continue
-        t_draw = t
+
+    def compose(t):
+        """화면 한 장 만들기 (lock 을 잡고 부름)."""
         dw = int(W * scale)
 
         def shrink(f, w, h):                                   # 먼저 줄이고 뒤집는다 (큰 사진을 복사하지 않음)
@@ -728,33 +749,19 @@ def run(a, kin, real, proc, arm_of, links):
                 ex.append(f"!arms touched {st['left']['arm_contact']} times")
         panel = pair_panel(kin, states, a.arm_gap, dist, bool(st["left"] and st["left"].get("rec")), ex)
         board = np.hstack([disp, panel])
-        cv2.imshow(win, board)
-        if a.status and t - status_t > 0.25:
-            status_t = t
-            with open(os.path.join(a.status, "status.tmp"), "w") as f:
-                json.dump({"fps": round(fps, 1), "ready": ready, "conn": conn, "got": {s: (np.round(hs[s].meas["pinch"] * 100, 1).tolist() if hs[s].meas else None) for s in SIDES},
-                           "follow": {s: hs[s].follow for s in SIDES}, "dist": dist, "rate": {s: (st[s] or {}).get("rate") for s in SIDES},
-                           "msg": msg if t - msg_t < 6 else "", "why": pair.why if pair else ""}, f)
-            os.replace(os.path.join(a.status, "status.tmp"), os.path.join(a.status, "status.json"))
-            cv2.imwrite(os.path.join(a.status, "view.tmp.jpg"), board)
-            os.replace(os.path.join(a.status, "view.tmp.jpg"), os.path.join(a.status, "view.jpg"))
-        # ── 키 ──
-        key = cv2.waitKey(1) & 0xFF
-        if key in (ord("q"), 27) or (not alive and t - t_start > 60):
-            break
-        try:
-            if t - t_start > 2 and cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) < 1:
-                break                                          # 창을 마우스로 닫음
-        except cv2.error:
-            break
-        if a.run_seconds is not None and t - t_start > a.run_seconds:
-            break
+        return board, alive, dist
+
+    def on_key(key, t, can_start):
+        nonlocal msg, msg_t, halt_n, rec_req, disc_n, home_n, nl_n, follow_grip, follow_yaw, orient, squeeze, points, grip_mode, pair, calib, ready, recheck_until
+        any_follow = any(h.follow for h in hs.values())
         if key == ord(" "):
             if any_follow:
                 stop_all("both arms stopped")
             elif any(conn[s] and st[s].get("homing") for s in SIDES):
                 halt_n += 1                                    # 처음 자세로 가는 중이면 그 자리에 멈춤 (손이 안 보여도 됨)
                 stop_all("start pose move stopped (SPACE again to follow)")
+            elif not can_start:
+                msg, msg_t = "window was stuck: press SPACE again to follow", t
             elif ready:
                 on = [s for s in SIDES if hs[s].meas is not None and conn[arm_of[s]]]
                 for s in on:
@@ -769,6 +776,8 @@ def run(a, kin, real, proc, arm_of, links):
             h = hs[hand]
             if h.follow:
                 h.follow = False
+            elif not can_start:
+                msg, msg_t = f"window was stuck: press {chr(key)} again to follow", t
             elif ready and h.meas is not None:
                 h.follow = True
                 h.smooth.reset()
@@ -809,8 +818,79 @@ def run(a, kin, real, proc, arm_of, links):
             calib = [None, None]
             for f in finders:
                 f.reset()
-            pair = None
+            pair, ready = None, False
             recheck_until = None
+
+    def control():
+        try:
+            while not done.is_set():
+                got_new = wait_hands()
+                with lock:
+                    step(*got_new)
+                stepped.set()
+        except BaseException as e:                             # noqa: BLE001 — 메인이 받아서 끝낸다. 보내기가 끊기므로 팔은 0.5초 뒤 멈춤
+            ctl_err.append(e)
+            stepped.set()
+
+    hold_until = 0.0
+    ctl = threading.Thread(target=control, daemon=True)
+    ctl.start()
+    try:
+        while True:
+            stepped.wait(0.04)
+            stepped.clear()
+            if ctl_err:
+                raise ctl_err[0]
+            t = time.monotonic()
+            with cond:
+                behind = any(w.out[2] != n_seen[i] for i, w in enumerate(workers))
+            if t - t_draw < (0.1 if behind else DRAW_S):       # 손 재기가 밀리면 덜 그림
+                continue
+            t_draw = t
+            info = None
+            with lock:
+                board, alive, dist = compose(t)
+                if a.status and t - status_t > 0.25:
+                    status_t = t
+                    info = {"fps": round(fps, 1), "ready": ready, "conn": conn, "got": {s: (np.round(hs[s].meas["pinch"] * 100, 1).tolist() if hs[s].meas else None) for s in SIDES},
+                            "follow": {s: hs[s].follow for s in SIDES}, "dist": dist, "rate": {s: (st[s] or {}).get("rate") for s in SIDES},
+                            "msg": msg if t - msg_t < 6 else "", "why": pair.why if pair else ""}
+            took = [(time.monotonic(), "그림 만들기")]
+            cv2.imshow(win, board)
+            took.append((time.monotonic(), "imshow"))
+            if info is not None:
+                with open(os.path.join(a.status, "status.tmp"), "w") as f:
+                    json.dump(info, f)
+                os.replace(os.path.join(a.status, "status.tmp"), os.path.join(a.status, "status.json"))
+                cv2.imwrite(os.path.join(a.status, "view.tmp.jpg"), board)
+                os.replace(os.path.join(a.status, "view.tmp.jpg"), os.path.join(a.status, "view.jpg"))
+                took.append((time.monotonic(), "상태 파일 쓰기"))
+            key = cv2.waitKey(1) & 0xFF
+            try:
+                shown = t - t_start <= 2 or cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) >= 1
+            except cv2.error:
+                shown = False                                  # 창을 마우스로 닫음
+            now = time.monotonic()
+            if now - ui_t > 0.5:
+                hold_until = now + UI_HOLD_S
+            ui_t = now
+            took.append((now, "waitKey"))
+            worst = max((b_ - a_, name) for a_, (b_, name) in zip([t] + [x[0] for x in took], took))
+            if worst[0] > UI_SLOW_S:
+                ui_slow.append(worst)
+                if len(ui_slow) <= 10:
+                    print(f"[화면] {worst[1]} 에서 {worst[0]:.1f}초 걸림 (팔로 보내기는 따로 계속됨)")
+            if key in (ord("q"), 27) or (not alive and t - t_start > 60) or not shown:
+                break
+            if a.run_seconds is not None and t - t_start > a.run_seconds:
+                break
+            with lock:
+                on_key(key, now, now >= hold_until)
+    finally:
+        done.set()
+        ctl.join(timeout=2.0)
+    if ui_slow:
+        print(f"[화면] {UI_SLOW_S}초 넘게 걸린 적 {len(ui_slow)}번, 가장 긴 것 {max(ui_slow)[0]:.1f}초 ({max(ui_slow)[1]})")
     for w in workers:
         w.close()
     for f in finders:
