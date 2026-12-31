@@ -13,7 +13,7 @@
 <p align="center">
 <a href="#실물-로봇팔로-처음-1218"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_0_dark.svg"><img src="../../assets/readme/btn_2608_0_light.svg" height="38" alt="실물로 해 본 결과"></picture></a>
 <a href="../07.%20학부연구생%20-%20웹캠%20PiPER%20원격조종/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_1_dark.svg"><img src="../../assets/readme/btn_2608_1_light.svg" height="38" alt="한 대 조종 (07번)"></picture></a>
-<a href="https://github.com/kakabab12/LAB-1309/tree/main/13_PiPER_팔2대_조종"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_2_dark.svg"><img src="../../assets/readme/btn_2608_2_light.svg" height="38" alt="연구 기록"></picture></a>
+<a href="https://github.com/kakabab12/LAB-1309/tree/main/2_PiPER_로봇팔/2_팔2대_조종"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/btn_2608_2_dark.svg"><img src="../../assets/readme/btn_2608_2_light.svg" height="38" alt="연구 기록"></picture></a>
 </p>
 
 <p align="center"><picture>
@@ -338,5 +338,5 @@ MediaPipe 21점 중 손목 1, 엄지 4, 검지 4 만 두 카메라로 삼각측�
 └── point_policy/         ← 시뮬 장면 부품
 ```
 
-코드는 연구실 공개 저장소 [LAB-1309 `13_PiPER_팔2대_조종`](https://github.com/kakabab12/LAB-1309/tree/main/13_PiPER_팔2대_조종)에서 12/18 에 가져온 것입니다.
+코드는 연구실 공개 저장소 [LAB-1309 `2_PiPER_로봇팔/2_팔2대_조종`](https://github.com/kakabab12/LAB-1309/tree/main/2_PiPER_로봇팔/2_팔2대_조종)에서 12/18 에 가져온 것입니다.
 로봇 모델 파일은 저장소에 없어서 시뮬은 연구실 PC 에서만 돕니다. 4K 시연 GIF 와 그날 일지도 그쪽에 있습니다.

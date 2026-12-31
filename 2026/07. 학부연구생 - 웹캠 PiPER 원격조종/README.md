@@ -236,5 +236,5 @@ flowchart LR
     └── placo_ik.py       ← placo 역기구학
 ```
 
-코드는 연구실 공개 저장소 [LAB-1309 `11_실물_PiPER/webcam_piper`](https://github.com/kakabab12/LAB-1309/tree/main/11_실물_PiPER/webcam_piper)에서
-11/30 에 가져온 것입니다 (point_policy 는 [`11_실물_PiPER/point_policy`](https://github.com/kakabab12/LAB-1309/tree/main/11_실물_PiPER/point_policy) 에서 12/11 에). 계속 고치는 중이라 최신 코드와 매일의 연구 일지는 그쪽에 있습니다.
+코드는 연구실 공개 저장소 [LAB-1309 `2_PiPER_로봇팔/3_팔1대_조종_이전판`](https://github.com/kakabab12/LAB-1309/tree/main/2_PiPER_로봇팔/3_팔1대_조종_이전판)에서
+11/30 에 가져온 것입니다 (point_policy 는 [`11_실물_PiPER/point_policy`](https://github.com/kakabab12/LAB-1309/tree/main/1_연구/2_Point_Policy/point_policy) 에서 12/11 에). 계속 고치는 중이라 최신 코드와 매일의 연구 일지는 그쪽에 있습니다.
