@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../../../assets/readme/2602_glove_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../../../assets/readme/2602_glove_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../../../assets/readme/2602_glove_dark.svg">
-  <img src="../../../../../../../assets/readme/2602_glove_light.svg" width="100%" alt="자이로 장갑 송신기. ESP32 와 MPU6050 으로 손의 기울기를 보냅니다">
+  <img src="../../../../../../../assets/readme/2602_glove_light.svg" width="100%" alt="자이로 장갑 송신기. ESP32와 MPU6050으로 손의 기울기를 보냅니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../../../../../../README.md">포트폴리오</a> / <a href="../../../../../../README.md">2026년</a> / <a href="../../../../../README.md">02 TurtleBot3</a> / <a href="../../../../README.md">로봇 프로젝트 본체</a> / <a href="../../README.md">손짓 조종</a> / <b>자이로 장갑</b><br>

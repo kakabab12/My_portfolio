@@ -20,7 +20,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../assets/readme/stats_01_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/stats_01_dark.svg">
-  <img src="../../assets/readme/stats_01_light.svg" width="100%" alt="배포 용량 1.1 GB (8 GB 에서 86% 줄임), 화면 1프레임 10.4 ms (19.8 ms 에서 47% 줄임), 끌기 중 커서 떨림 0.78 px (2.05 px 에서 62% 줄임), 카메라 고장 뒤 자동 복구 4초 안 (전에는 조용히 멈춤)">
+  <img src="../../assets/readme/stats_01_light.svg" width="100%" alt="배포 용량 1.1 GB (8 GB에서 86% 줄임), 화면 1프레임 10.4 ms (19.8 ms에서 47% 줄임), 끌기 중 커서 떨림 0.78 px (2.05 px에서 62% 줄임), 카메라 고장 뒤 자동 복구 4초 안 (전에는 조용히 멈춤)">
 </picture></p>
 
 <!-- readme-header:end -->

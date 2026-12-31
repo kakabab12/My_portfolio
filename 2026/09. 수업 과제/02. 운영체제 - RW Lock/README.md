@@ -4,10 +4,10 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2609_2_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../assets/readme/2609_2_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2609_2_dark.svg">
-  <img src="../../../assets/readme/2609_2_light.svg" width="100%" alt="Mutex 와 RW Lock 비교. 읽기가 많을 때 잠금 방식에 따라 얼마나 빨라지는지 쟀습니다">
+  <img src="../../../assets/readme/2609_2_light.svg" width="100%" alt="Mutex와 RW Lock 비교. 읽기가 많을 때 잠금 방식에 따라 얼마나 빨라지는지 쟀습니다">
 </picture></p>
 
-<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">09 수업 과제</a> / <b>Mutex 와 RW Lock 비교</b><br>
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">09 수업 과제</a> / <b>Mutex와 RW Lock 비교</b><br>
 이전: <a href="../01.%20C%20프로그래밍/README.md">C 프로그래밍</a> &nbsp;·&nbsp; 다음: <a href="../03.%20운영체제%20-%20멀티스레드/README.md">멀티스레드로 1억 칸 더하기</a></sub></p>
 
 <!-- readme-header:end -->

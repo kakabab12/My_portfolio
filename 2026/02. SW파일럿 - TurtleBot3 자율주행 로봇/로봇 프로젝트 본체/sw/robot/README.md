@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../../assets/readme/2602_robot_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../assets/readme/2602_robot_dark.svg">
-  <img src="../../../../../assets/readme/2602_robot_light.svg" width="100%" alt="손짓으로 TurtleBot3 조종. 젯슨 오린 나노에서 Flask 와 ROS 2 로 돌립니다">
+  <img src="../../../../../assets/readme/2602_robot_light.svg" width="100%" alt="손짓으로 TurtleBot3 조종. 젯슨 오린 나노에서 Flask와 ROS 2로 돌립니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../../../../README.md">포트폴리오</a> / <a href="../../../../README.md">2026년</a> / <a href="../../../README.md">02 TurtleBot3</a> / <a href="../../README.md">로봇 프로젝트 본체</a> / <b>손짓 조종</b><br>
@@ -26,7 +26,7 @@
 손 검출·모양 판별은 [`리모콘 ui/gesture_kiosk`](../../../../01.%20광명테크%20인턴%20-%20배리어프리%20키오스크/리모콘%20ui/gesture_kiosk)
 (제스처 키오스크 프로젝트)의 MediaPipe 기반 모듈을 이식·재사용했습니다. **YOLO 등
 별도 딥러닝 검출 모델은 쓰지 않습니다** — 손 검출은 MediaPipe HandLandmarker
-하나뿐이고, 주먹/한손가락/손바닥 판별은 21개 랜드마크 좌표로 직접 계산하는
+하나뿐이고, 주먹/한 손가락/손바닥 판별은 21개 랜드마크 좌표로 직접 계산하는
 기하 규칙(`src/postprocess/hand_shape.py`)입니다.
 
 ## 아키텍처 (카메라를 젯슨에 직접 연결)

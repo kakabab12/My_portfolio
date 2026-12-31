@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">09 수업 과제</a> / <b>멀티스레드로 1억 칸 더하기</b><br>
-이전: <a href="../02.%20운영체제%20-%20RW%20Lock/README.md">Mutex 와 RW Lock 비교</a></sub></p>
+이전: <a href="../02.%20운영체제%20-%20RW%20Lock/README.md">Mutex와 RW Lock 비교</a></sub></p>
 
 <!-- readme-header:end -->
 

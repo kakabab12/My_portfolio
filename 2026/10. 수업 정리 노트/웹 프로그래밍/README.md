@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2610_2_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../assets/readme/2610_2_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2610_2_dark.svg">
-  <img src="../../../assets/readme/2610_2_light.svg" width="100%" alt="웹 프로그래밍. HTML 과 CSS 를 주차별로">
+  <img src="../../../assets/readme/2610_2_light.svg" width="100%" alt="웹 프로그래밍. HTML과 CSS를 주차별로">
 </picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">10 수업 정리 노트</a> / <b>웹 프로그래밍</b><br>

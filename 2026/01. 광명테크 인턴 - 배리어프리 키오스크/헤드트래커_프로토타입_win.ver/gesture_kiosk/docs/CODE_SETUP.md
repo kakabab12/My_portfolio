@@ -82,7 +82,7 @@ python scripts/run_demo.py
 | VS Code가 임포트에 빨간 줄 | 인터프리터가 venv가 아님 — 4단계의 Select Interpreter 다시 |
 | 카메라가 안 열림 | 맥: 시스템 설정 → 개인정보 보호 → 카메라에서 터미널/VS Code 허용. 리눅스: `sudo usermod -aG video $USER` 후 재로그인. 외장 캠이면 `config.yaml`의 `camera.device_id`를 1, 2로 변경 |
 | 맥에서 MPS 관련 연산 오류 | 터미널에서 `export PYTORCH_ENABLE_MPS_FALLBACK=1` 후 재실행 (미지원 연산만 CPU로 우회) |
-| 추론이 너무 느림 | `python3 -c "import torch; print(torch.backends.mps.is_available())"` 가 True인지 확인 |
+| 추론이 너무 느림 | `python3 -c "import torch; print(torch.backends.mps.is_available())"`가 True인지 확인 |
 
 ## 개발 시 지켜야 할 것 (기획서 4장)
 

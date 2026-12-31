@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2606_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2606_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2606_dark.webp">
-  <img src="../../assets/readme/2606_light.webp" width="100%" alt="웹 서버와 DB 연동 기초. 같은 방명록을 서버와 DB 만 바꿔 만들고 15챕터 교재를 썼습니다">
+  <img src="../../assets/readme/2606_light.webp" width="100%" alt="웹 서버와 DB 연동 기초. 같은 방명록을 서버와 DB만 바꿔 만들고 15챕터 교재를 썼습니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2026년</a> / <b>06 웹서버 + DB</b><br>
@@ -54,7 +54,7 @@
 | **[11챕터](11챕터.md)** | 실습 ② 스키마와 SQL 기초 |
 | **[12챕터](12챕터.md)** | 실습 ③ 파라미터 바인딩 — SQL 인젝션 직접 막아보기 |
 | **[13챕터](13챕터.md)** | 실습 ④ REST API와 HTTP 상태 코드 |
-| **[14챕터](14챕터.md)** | 실습 ⑤ 서버 갈아끼우기 / DB 갈아끼우기 |
+| **[14챕터](14챕터.md)** | 실습 ⑤ 서버 갈아 끼우기 / DB 갈아 끼우기 |
 | **[15챕터](15챕터.md)** | 실행법 · 배포 · 다음 단계 |
 
 ## 실습 코드

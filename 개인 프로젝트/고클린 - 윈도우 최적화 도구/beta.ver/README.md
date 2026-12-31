@@ -7,7 +7,7 @@
   <img src="../../../assets/readme/me_goclean_light.webp" width="100%" alt="SYSTEM CLEANER. PC 청소, 게임 모드, 진단을 한 화면에 모았습니다">
 </picture></p>
 
-<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">개인 프로젝트</a> / <b>윈도우 최적화 도구</b></sub></p>
+<p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">개인 프로젝트</a> / <a href="../README.md">윈도우 최적화 도구</a> / <b>BETA 1.0</b></sub></p>
 
 <!-- readme-header:end -->
 
@@ -37,7 +37,7 @@ python run.py
 
 **① 브라우저 다운로드 경고** (Edge / Chrome)
 
-"일반적으로 다운로드되지 않는 파일" 이라고 나오면
+"일반적으로 다운로드되지 않는 파일"이라고 나오면
 
 - **Edge** — 다운로드 목록에서 **`…` → 유지**. 한 번 더 물으면 **자세히 표시 → 그래도 유지**
 - **Chrome** — **유지**

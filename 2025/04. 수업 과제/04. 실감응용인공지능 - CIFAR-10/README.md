@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../assets/readme/2504_4_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../assets/readme/2504_4_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../assets/readme/2504_4_dark.svg">
-  <img src="../../../assets/readme/2504_4_light.svg" width="100%" alt="CIFAR-10 사진 분류. 작은 사진 10종을 나누어 시험 정확도 92.19% 를 얻었습니다">
+  <img src="../../../assets/readme/2504_4_light.svg" width="100%" alt="CIFAR-10 사진 분류. 작은 사진 10종을 나누어 시험 정확도 92.19%를 얻었습니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2025년</a> / <a href="../README.md">04 수업 과제</a> / <b>CIFAR-10 사진 분류</b><br>

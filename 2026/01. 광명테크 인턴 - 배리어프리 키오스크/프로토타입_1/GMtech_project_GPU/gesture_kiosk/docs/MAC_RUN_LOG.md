@@ -127,4 +127,4 @@ Ctrl+C로 끄고 F5를 누를 것** (안 끄면 `address already in use`).
 - [CODE_SETUP.md](CODE_SETUP.md) — 개발 PC(맥/윈도우/리눅스) 공통 셋업 가이드
 - HaGRID 모델·데이터셋: https://github.com/hukenovs/hagrid (CC BY-SA 4.0 변형 — 상용 탑재 전 회사 검토)
 - Apple TCC 개요: https://support.apple.com/ko-kr/guide/security/secb0e2b247d/web
-- AirPlay 수신기의 포트 5000 점유: macOS Monterey 릴리즈 노트 및 개발자 커뮤니티 다수 보고
+- AirPlay 수신기의 포트 5000 점유: macOS Monterey 릴리스 노트 및 개발자 커뮤니티 다수 보고

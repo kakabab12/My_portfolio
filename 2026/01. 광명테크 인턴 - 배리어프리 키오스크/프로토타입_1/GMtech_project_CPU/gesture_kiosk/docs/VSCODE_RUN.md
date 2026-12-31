@@ -15,13 +15,13 @@ VS Code로 gesture_kiosk 폴더 열기 → F5 → "데모 실행 (맥 — localh
 ## 1. 폴더 열기
 
 - VS Code 메뉴 → File → Open Folder → `~/Desktop/GMtech_project/GMtech_project/gesture_kiosk`
-- **상위 폴더(GMtech_project)가 아니라 gesture_kiosk 를 열어야 한다** —
+- **상위 폴더(GMtech_project)가 아니라 gesture_kiosk를 열어야 한다** —
   `.vscode/` 설정(인터프리터·실행 구성)이 이 폴더 기준으로 저장돼 있습니다.
 - 터미널에서 여는 법: `"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ~/Desktop/GMtech_project/GMtech_project/gesture_kiosk`
 
 ## 2. 인터프리터 확인 (자동)
 
-`.vscode/settings.json` 이 파이썬 인터프리터를 `./venv`(**Python 3.10.20**)로 자동 지정합니다. 확인만 하면 된다:
+`.vscode/settings.json`이 파이썬 인터프리터를 `./venv`(**Python 3.10.20**)로 자동 지정합니다. 확인만 하면 된다:
 
 - VS Code 우측 하단 상태바에 `3.10.20 ('venv')` 표시가 있는지 확인
 - 다르게 나오면: `Cmd+Shift+P` → "Python: Select Interpreter" → `./venv/bin/python` 선택
@@ -69,10 +69,10 @@ INFO: Uvicorn running on http://0.0.0.0:5001
 
 맥 설정(`configs/config_mac.yaml`)은 판정 백엔드가 `ollama`(로컬 LLM, qwen3:4b)입니다.
 
-- Ollama는 `brew services start ollama` 로 백그라운드 서비스 등록돼 있어 보통 자동으로 떠 있습니다
-- 확인: 터미널에서 `curl -s localhost:11434/api/version` 이 응답하면 정상
+- Ollama는 `brew services start ollama`로 백그라운드 서비스 등록돼 있어 보통 자동으로 떠 있습니다
+- 확인: 터미널에서 `curl -s localhost:11434/api/version`이 응답하면 정상
 - **Ollama가 꺼져 있어도 데모는 정상 구동된다** — LLM 호출이 실패하면 경고 로그 후
-  자동으로 규칙(rule) 판정으로 폴백됩니다. 로그에 `LLM 판정 실패 … 규칙 폴백` 이 보이면 이 상태입니다
+  자동으로 규칙(rule) 판정으로 폴백됩니다. 로그에 `LLM 판정 실패 … 규칙 폴백`이 보이면 이 상태입니다
 - 아예 규칙 판정만 쓰려면: `configs/config_mac.yaml` → `judge.backend: rule`
 
 ## 6. 종료·재시작
@@ -91,7 +91,7 @@ INFO: Uvicorn running on http://0.0.0.0:5001
 | 포트 5000으로 접속했는데 이상한 응답 | 5000은 맥 AirPlay가 점유 — 맥은 **5001** 이다 (MAC_RUN_LOG §3-2) |
 | `ModuleNotFoundError` | 인터프리터가 venv가 아님 → 2번 단계 다시 |
 | 로그에 `ollama 웜업 실패` | Ollama 서버 꺼짐 → `brew services start ollama`. 그동안은 규칙 폴백으로 동작 |
-| 첫 LLM 판정만 느림/폴백 | 모델 콜드 스타트 — 웜업이 처리하지만, Ollama 를 방금 켰다면 한 번은 느릴 수 있음 |
+| 첫 LLM 판정만 느림/폴백 | 모델 콜드 스타트 — 웜업이 처리하지만, Ollama를 방금 켰다면 한 번은 느릴 수 있음 |
 | 소리가 안 남 | 브라우저 페이지를 한 번 클릭(크롬 자동재생 정책), 음성안내 버튼이 켬(파란색)인지 확인 |
 | 제스처 인식이 남의 손에 반응 | 오토포커스 확인 — PIP의 하늘색 원 밖이면 무시가 정상. 반경 조정은 `detect.focus_lock` |
 

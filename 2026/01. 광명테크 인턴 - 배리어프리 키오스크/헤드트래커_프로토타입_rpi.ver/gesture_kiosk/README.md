@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_rpi_k_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_rpi_k_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_rpi_k_dark.svg">
-  <img src="../../../../assets/readme/2601_rpi_k_light.svg" width="100%" alt="gesture_kiosk, 라즈베리파이 5판. 윈도우판을 2026-07-22 에 옮긴 것입니다">
+  <img src="../../../../assets/readme/2601_rpi_k_light.svg" width="100%" alt="gesture_kiosk, 라즈베리파이 5판. 윈도우판을 2026-07-22에 옮긴 것입니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <b>헤드트래커 라즈베리파이판</b><br>
@@ -33,7 +33,7 @@
 **못했다**. 코드는 MediaPipe/picamera2 공식 문서 기준으로 정확하게 작성했지만:
 
 - `configs/config.yaml`의 `proc_width_px`(480x270)·`num_faces`(2) 등은 "약한 CPU니까
-  낮춰서 시작하자"는 **추정 초기값**이지 실측치가 아닙니다.
+  낮춰서 시작하자"는 **추정 초깃값**이지 실측치가 아닙니다.
 - `requirements.txt`의 mediapipe·opencv-python 버전이 aarch64 리눅스 휠로 존재하는지
   이 세션에서 확인하지 못했습니다 — `install.sh` 실행 중 실패하면 버전 범위를 완화해서
   재시도할 것(파일 상단 주석 참고).
@@ -72,7 +72,7 @@ CPU 플랫폼과 무관하기 때문입니다. 자세한 판정 로직·설계 �
    목표 해상도·BGR 변환을 직접 뽑아줘 소프트웨어 리사이즈 단계가 통째로 스킵됩니다
    (`src/capture/camera_stream.py`). CPU를 추론에 더 쓸 수 있게 되는, 이식에서 가장
    큰 성능 레버.
-2. **처리 해상도·num_faces 하향** — `configs/config.yaml` 참고(추정 초기값, 실제 장치에서 튜닝 필요).
+2. **처리 해상도·num_faces 하향** — `configs/config.yaml` 참고(추정 초깃값, 실제 장치에서 튜닝 필요).
 3. **systemd 배포용 우선순위 보장** — 리눅스는 일반 사용자가 프로세스 우선순위를
    못 올린다(윈도우와 다름). `deploy/gesture_kiosk.service`의 `Nice=-5`로 확실히 보장.
 

@@ -12,7 +12,7 @@
 대체**하는 프로그램입니다. 카메라로 얼굴을 보고, 실제 윈도우 마우스
 포인터를 옮기고 클릭까지 합니다.
 
-- `py forehead.py` 로 실행 (또는 `forehead.exe` 더블클릭)
+- `py forehead.py`로 실행 (또는 `forehead.exe` 더블클릭)
 - 종료: 콘솔에 `quit` + Enter, 또는 창이 보이면 `q`/`ESC`
 - 실제 마우스 제어 켜기/끄기: 콘솔에 `p` + Enter
 - 카메라 미리보기 켜기/끄기: 콘솔에 `cam on` / `cam off` + Enter

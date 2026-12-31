@@ -12,10 +12,10 @@
 
 | 단계 | 내용 |
 | --- | --- |
-| 1 | MediaPipe Tasks API 로 상체 + 손 랜드마크 추출 |
+| 1 | MediaPipe Tasks API로 상체 + 손 랜드마크 추출 |
 | 2 | 랜드마크의 x, y 좌표만으로 로봇 6축 관절각 계산 |
 | 3 | 1€ Filter + SmoothDamp 2단계 필터링으로 떨림 제거 |
-| 4 | lerobot 을 통해 SO-ARM-101(Feetech STS3215 × 6)에 각도 명령 전송 |
+| 4 | lerobot을 통해 SO-ARM-101(Feetech STS3215 × 6)에 각도 명령 전송 |
 | 5 | 실행 중 키보드로 방향/0점/배율을 조정하고 파일로 저장 |
 
 ---
@@ -58,7 +58,7 @@
 
 ### 2단계 — Critically-damped SmoothDamp (로봇 명령 평활화)
 
-> Game Programming Gems 4 / Unity `Mathf.SmoothDamp` 와 동일한 공식
+> Game Programming Gems 4 / Unity `Mathf.SmoothDamp`와 동일한 공식
 
 필터링된 목표값을 로봇에 곧바로 던지지 않고, 가속·감속이 이어지는 곡선을 그리며 따라갑니다.
 목표를 지나쳐 진동하지 않도록 오버슈트 방지 로직이 들어 있습니다.
@@ -80,12 +80,12 @@
 | `[` / `]` | 선택한 관절의 0점을 −5 / +5도 |
 | `-` / `=` | 전체 동작 배율을 −0.2 / +0.2 |
 | `i` | 선택한 관절의 방향 뒤집기 |
-| `w` | 현재 설정을 `tuning.json` 에 저장 (다음 실행부터 자동 적용) |
+| `w` | 현재 설정을 `tuning.json`에 저장 (다음 실행부터 자동 적용) |
 | `p` | 현재 설정 출력 |
 | `s` | 스냅샷 저장 |
 | `q` / `ESC` | 종료 |
 
-`tuning.json` 은 저장 중 중단돼도 기존 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체합니다.
+`tuning.json`은 저장 중 중단돼도 기존 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체합니다.
 
 ---
 
@@ -98,9 +98,9 @@ Python 3.11
 mediapipe, opencv-contrib-python, lerobot[feetech]
 ```
 
-> **주의**: `lerobot` 은 `opencv-python-headless` 를 함께 설치하는데,
+> **주의**: `lerobot`은 `opencv-python-headless`를 함께 설치하는데,
 > 이게 GUI 빌드를 가려서 `cv2.imshow` 창이 안 뜹니다.
-> `opencv-contrib-python` 으로 교체해야 합니다.
+> `opencv-contrib-python`으로 교체해야 합니다.
 
 ### 모델 다운로드
 
@@ -108,7 +108,7 @@ mediapipe, opencv-contrib-python, lerobot[feetech]
 python download_models.py
 ```
 
-MediaPipe Tasks 모델(`pose_landmarker_lite.task`, `hand_landmarker.task`)을 `models/` 에 받습니다.
+MediaPipe Tasks 모델(`pose_landmarker_lite.task`, `hand_landmarker.task`)을 `models/`에 받습니다.
 
 ### 실행
 
@@ -163,8 +163,8 @@ USB만 꽂아도 보드는 인식되고 빨간 LED도 켜지기 때문에 전원
 RuntimeError: Unable to open file at C:\Users\지용\...\pose_landmarker_lite.task, errno=-1
 ```
 
-MediaPipe 의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
-**해결**: `model_asset_path` 대신 파일을 바이트로 읽어 `model_asset_buffer` 로 전달.
+MediaPipe의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
+**해결**: `model_asset_path` 대신 파일을 바이트로 읽어 `model_asset_buffer`로 전달.
 
 ### 3. 손목을 위아래로 흔들어도 값이 안 변함
 
@@ -174,7 +174,7 @@ MediaPipe 의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
 
 ### 4. 손목을 90도 돌려도 반응 없음
 
-`wrist_roll` 을 손바닥 가로폭 비율로 근사하고 있었는데,
+`wrist_roll`을 손바닥 가로폭 비율로 근사하고 있었는데,
 90도 돌리면 폭이 0에 수렴하면서 **오히려 변화가 가장 안 보이는 지점**이 되는 결함이 있었습니다.
 각도 기반으로 교체해 개선했지만, 근본적으로 xy 좌표만으로는 전완의 길이방향 회전축을 구할 수 없습니다.
 실사용 가치가 낮아 **기본적으로 고정**하기로 했습니다.
@@ -183,34 +183,34 @@ MediaPipe 의 C++ 로더가 non-ASCII 경로를 열지 못합니다.
 
 두 가지가 겹쳐 있었습니다.
 
-- `elbow_flex` 만 아직 1:1 각도가 아니라 압축된 단위를 쓰고 있었습니다.
-- `JOINT_LIMITS` 가 ±100°로 잘라내서, 최대 150°까지 굽는 팔꿈치가 잘려나갔습니다.
+- `elbow_flex`만 아직 1:1 각도가 아니라 압축된 단위를 쓰고 있었습니다.
+- `JOINT_LIMITS`가 ±100°로 잘라내서, 최대 150°까지 굽는 팔꿈치가 잘려나갔습니다.
 
-또한 1:1 로 바꾸면서 **0점이 100도 어긋났다**.
+또한 1:1로 바꾸면서 **0점이 100도 어긋났다**.
 로봇의 0도는 캘리브레이션 때 잡은 중간 위치인데, 사람의 "쭉 편 상태"를 0도로 계산해버려서
 로봇은 중간 위치(= 절반만 펴진 상태)에 머물렀습니다.
 
-**진단 근거**: 모터 3번의 마지막 `Goal_Position` 이 3867 = 정확히 상한 160°에 박혀 있었습니다.
+**진단 근거**: 모터 3번의 마지막 `Goal_Position`이 3867 = 정확히 상한 160°에 박혀 있었습니다.
 (모터 자체는 정상: ping OK, 온도 36°C, 에러 0)
 
-**해결**: `--elbow-offset` 기본값을 −100 으로 설정.
+**해결**: `--elbow-offset` 기본값을 −100으로 설정.
 
 ### 6. 크게 움직여야만 로봇이 반응함
 
 배율 문제인 줄 알았으나, 실제 주범은 **1€ 필터가 느린 움직임을 잡음으로 판단해 눌러버린 것**이었습니다.
-`min_cutoff=1.0` 에서는 천천히 움직이면 신호가 거의 사라집니다.
+`min_cutoff=1.0`에서는 천천히 움직이면 신호가 거의 사라집니다.
 
-**해결**: `min_cutoff` 1.0 → 2.5, `beta` 0.4 → 0.6 으로 올리고,
-`smooth_time` 0.15 → 0.10, `max_speed` 150 → 200 으로 반응성을 높였습니다.
-추가로 전체 배율 `--gain` (기본 1.8) 을 도입했습니다.
+**해결**: `min_cutoff` 1.0 → 2.5, `beta` 0.4 → 0.6으로 올리고,
+`smooth_time` 0.15 → 0.10, `max_speed` 150 → 200으로 반응성을 높였습니다.
+추가로 전체 배율 `--gain` (기본 1.8)을 도입했습니다.
 
 ---
 
 ## 한계
 
-- **`wrist_roll` 은 원리적으로 구할 수 없습니다.** 2D 이미지 평면에서는 전완의 길이방향 회전을
+- **`wrist_roll`은 원리적으로 구할 수 없습니다.** 2D 이미지 평면에서는 전완의 길이방향 회전을
   직접 관측할 수 없습니다. 제대로 하려면 카메라 2대 또는 depth 센서가 필요합니다.
-- **측면 촬영(`--view side`) 에서는 `shoulder_pan` 을 구할 수 없습니다.** 좌우 정보가 화면에 없습니다.
+- **측면 촬영(`--view side`)에서는 `shoulder_pan`을 구할 수 없습니다.** 좌우 정보가 화면에 없습니다.
   대신 팔이 움직이는 시상면이 카메라와 나란해져 어깨·팔꿈치 각도는 더 정확해집니다.
 - **가려짐에 취약합니다.** 팔이 몸통에 겹치면 추적이 튑니다. 카메라와 가까운 쪽 팔을 쓰는 게 좋습니다.
 

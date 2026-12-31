@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_ov_m_dark.svg">
   <source media="(max-width: 600px)" srcset="../../../../assets/readme/2601_ov_m_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../../../assets/readme/2601_ov_dark.svg">
-  <img src="../../../../assets/readme/2601_ov_light.svg" width="100%" alt="OpenVINO 버전. 2026-07-06 ~ 07-24, 인텔 CPU 와 내장 그래픽만으로 돌립니다">
+  <img src="../../../../assets/readme/2601_ov_light.svg" width="100%" alt="OpenVINO 버전. 2026-07-06 ~ 07-24, 인텔 CPU와 내장 그래픽만으로 돌립니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../../../README.md">포트폴리오</a> / <a href="../../../README.md">2026년</a> / <a href="../../README.md">01 배리어프리 키오스크</a> / <b>OpenVINO.ver</b><br>

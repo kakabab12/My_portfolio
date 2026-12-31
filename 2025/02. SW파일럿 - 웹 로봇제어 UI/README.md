@@ -4,7 +4,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/readme/2502_m_dark.webp">
   <source media="(max-width: 600px)" srcset="../../assets/readme/2502_m_light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/2502_dark.webp">
-  <img src="../../assets/readme/2502_light.webp" width="100%" alt="웹으로 움직이는 로봇 관제 화면. 화면을 누르면 그 자리의 좌표를 ROS 로 보냅니다">
+  <img src="../../assets/readme/2502_light.webp" width="100%" alt="웹으로 움직이는 로봇 관제 화면. 화면을 누르면 그 자리의 좌표를 ROS로 보냅니다">
 </picture></p>
 
 <p align="center"><sub><a href="../../README.md">포트폴리오</a> / <a href="../README.md">2025년</a> / <b>02 웹 로봇제어 UI</b><br>

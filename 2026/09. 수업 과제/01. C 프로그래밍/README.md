@@ -8,7 +8,7 @@
 </picture></p>
 
 <p align="center"><sub><a href="../../../README.md">포트폴리오</a> / <a href="../../README.md">2026년</a> / <a href="../README.md">09 수업 과제</a> / <b>C 프로그래밍</b><br>
-다음: <a href="../02.%20운영체제%20-%20RW%20Lock/README.md">Mutex 와 RW Lock 비교</a></sub></p>
+다음: <a href="../02.%20운영체제%20-%20RW%20Lock/README.md">Mutex와 RW Lock 비교</a></sub></p>
 
 <!-- readme-header:end -->
 
