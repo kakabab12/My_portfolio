@@ -90,7 +90,7 @@ add(ME + "고클린 - 윈도우 최적화 도구/beta.ver", "me_goclean", "hero"
 # 01 키오스크 아래
 E = "2026  ·  01 배리어프리 키오스크"
 add(P1 + "/리모콘 ui/gesture_kiosk", "2601_final", "small", E, "gesture_kiosk 최종본", "헤드트래커와 손 제스처를 모두 넣은 마지막 판입니다", motif="face", name="리모콘 ui (최종본)")
-add(P1 + "/리모콘 ui/gesture_kiosk/데이터 수치/그림", "2601_fig", "small", E + "  ·  최종본", "측정 그림", "그림생성.py 가 원자료 CSV 로 그린 것입니다", motif="bars")
+add(P1 + "/리모콘 ui/gesture_kiosk/데이터 수치/그림", "2601_fig", "small", E + "  ·  최종본", "측정 그림", "그림생성.py가 원자료 CSV로 그린 것입니다", motif="bars")
 add(P1 + "/리모콘 ui/사이드 프로젝트/depth_realtime", "2601_depth", "small", E, "CPU 실시간 깊이 추정", "일반 카메라로 깊이를 어림하고, 깊이에 따라 조명을 바꿉니다", motif="camera_stand", name="실시간 깊이 추정")
 add(P1 + "/gesture_model", "2601_model", "small", E, "제스처 인식 모델 사용 설명서", "손등과 팔꿈치를 보고 동작 하나를 판정하는 단순화 판입니다 (2026-07)", motif="hand_arm", name="gesture_model")
 add(P1 + "/GMtech_project", "2601_gm", "small", E, "손 제스처 인식 본체", "2026-07-23 ~ 08-04, 손 모양과 쓸기 방향으로 명령을 만듭니다", motif="hand_arm", name="GMtech_project")
